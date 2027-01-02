@@ -25,7 +25,7 @@ const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIc
 const position = makeMutable(0);
 let target = 0;
 
-/** Every screen calls this. Only the first call starts the slide. */
+/** Called when a tab is touched, and by every screen once it changed. Only the first call starts the slide. */
 const slideTo = (index: number) => {
 	if (index === target) return;
 	target = index;
@@ -58,13 +58,21 @@ export const LibraryTabs = () => {
 				</Animated.View>
 				{TABS.map(({ href, label, icon }, index) => {
 					const selected = index === current;
+					const open = () => {
+						if (pathname === href) return;
+						slideTo(index);
+						// Closes an open folder, where `navigate` would put more tabs on top of it.
+						router.dismissTo(href);
+					};
 					return (
 						<Pressable
 							key={href}
 							accessibilityRole="tab"
 							accessibilityLabel={label}
 							accessibilityState={{ selected }}
-							onPress={() => router.navigate(href)}
+							// As soon as the finger is down, to feel quick. Screen readers only send the press.
+							onPressIn={open}
+							onPress={open}
 							className="h-15 w-27 shrink items-center justify-center gap-0.5 active:opacity-60"
 						>
 							<Icon

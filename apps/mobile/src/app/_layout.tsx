@@ -59,9 +59,6 @@ const RootLayout = () => {
 		>
 			<StatusBar style="auto" />
 			<Stack screenOptions={{ headerShown: false, animation: "fade_from_bottom" }}>
-				<Stack.Screen name="index" options={{ animation: "none" }} />
-				<Stack.Screen name="search" options={{ animation: "none" }} />
-				<Stack.Screen name="favorites" options={{ animation: "none" }} />
 				{/* iPadOS would take strokes that start near the edge for a swipe back. */}
 				<Stack.Screen name="note/[id]" options={{ gestureEnabled: false }} />
 				<Stack.Screen name="folder/[id]" options={{ animation: "slide_from_right" }} />
