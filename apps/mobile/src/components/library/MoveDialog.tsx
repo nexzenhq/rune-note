@@ -1,9 +1,9 @@
-import { Folder as FolderIcon, House } from "lucide-react-native";
+import { FolderWithFilesIcon, HomeIcon } from "@/components/ui/icons";
 import { ScrollView } from "react-native";
 
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { MenuItem } from "@/components/ui/MenuItem";
+import { MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { moveItems, useLibraryStore } from "@/stores/library-store";
 import type { Folder } from "@/types/library";
 
@@ -12,8 +12,8 @@ interface MoveDialogProps {
 	onClose: () => void;
 }
 
-/** Folder picker. Folders being moved, and anything inside them, are left out. */
-export const MoveDialog = ({ ids, onClose }: MoveDialogProps) => {
+/** Every place the items can go. Folders being moved, and anything inside them, are left out. */
+export const FolderList = ({ ids, onClose }: MoveDialogProps) => {
 	const items = useLibraryStore((state) => state.items);
 	const folders = Object.values(items).filter(
 		(item): item is Folder => item.kind === "folder" && item.trashedAt === null,
@@ -33,20 +33,26 @@ export const MoveDialog = ({ ids, onClose }: MoveDialogProps) => {
 		onClose();
 	};
 	return (
-		<Dialog title="Move to" onClose={onClose}>
-			<ScrollView className="-mx-5 max-h-96">
-				<MenuItem icon={House} label="Documents" onPress={choose(null)} />
-				{rows.map(({ folder, path }) => (
-					<MenuItem
-						key={folder.id}
-						icon={FolderIcon}
-						label={folder.title}
-						detail={path || undefined}
-						onPress={choose(folder.id)}
-					/>
-				))}
-			</ScrollView>
-			<Button label="Cancel" onPress={onClose} />
-		</Dialog>
+		<MenuList>
+			<MenuItem icon={HomeIcon} label="Documents" onPress={choose(null)} />
+			{rows.map(({ folder, path }) => (
+				<MenuItem
+					key={folder.id}
+					icon={FolderWithFilesIcon}
+					label={folder.title}
+					detail={path || undefined}
+					onPress={choose(folder.id)}
+				/>
+			))}
+		</MenuList>
 	);
 };
+
+export const MoveDialog = (props: MoveDialogProps) => (
+	<Dialog title="Move to" onClose={props.onClose}>
+		<ScrollView className="-mx-5 max-h-96">
+			<FolderList {...props} />
+		</ScrollView>
+		<Button label="Cancel" onPress={props.onClose} />
+	</Dialog>
+);

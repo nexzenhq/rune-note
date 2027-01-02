@@ -1,11 +1,11 @@
 import {
-	Copy,
-	FileDown,
-	FolderInput,
-	SquarePen,
-	Star,
-	Trash2,
-} from "lucide-react-native";
+	CopyIcon,
+	FileSendIcon,
+	MoveToFolderIcon,
+	PenLineIcon,
+	StarIcon,
+	TrashIcon,
+} from "@/components/ui/icons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -59,21 +59,21 @@ export const ItemMenu = ({ item, anchor, onClose }: ItemMenuProps) => {
 					{item.title}
 				</AppText>
 			</View>
-			<MenuItem icon={SquarePen} label="Rename" onPress={() => setStep("rename")} />
+			<MenuItem icon={PenLineIcon} label="Rename" onPress={() => setStep("rename")} />
 			<MenuItem
-				icon={Star}
+				icon={StarIcon}
 				label={item.starred ? "Remove from favourites" : "Add to favourites"}
 				onPress={run(() => toggleStar(item.id))}
 			/>
-			<MenuItem icon={FolderInput} label="Move" onPress={() => setStep("move")} />
+			<MenuItem icon={MoveToFolderIcon} label="Move" onPress={() => setStep("move")} />
 			<MenuItem
-				icon={Copy}
+				icon={CopyIcon}
 				label="Duplicate"
 				onPress={run(() => void attempt(() => duplicateItem(item.id)))}
 			/>
 			{item.kind === "document" ? (
 				<MenuItem
-					icon={FileDown}
+					icon={FileSendIcon}
 					label="Export as PDF"
 					onPress={run(() => {
 						notify("Preparing PDF");
@@ -96,7 +96,7 @@ export const ItemMenu = ({ item, anchor, onClose }: ItemMenuProps) => {
 			)}
 			<MenuDivider />
 			<MenuItem
-				icon={Trash2}
+				icon={TrashIcon}
 				danger
 				label="Move to trash"
 				onPress={run(() => trashItems([item.id]))}

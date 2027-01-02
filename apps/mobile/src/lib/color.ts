@@ -2,6 +2,10 @@
 export const toArgb = (hex: string, alpha = 1): number =>
 	(Math.round(alpha * 255) << 24) | Number.parseInt(hex.slice(1, 7), 16);
 
+/** `#rrggbb` from a colour int of the native side. */
+export const fromArgb = (argb: number): string =>
+	`#${(argb & 0xffffff).toString(16).padStart(6, "0")}`;
+
 export interface Hsv {
 	/** 0 to 360. */
 	h: number;

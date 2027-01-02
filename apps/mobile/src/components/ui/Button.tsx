@@ -15,7 +15,7 @@ interface ButtonProps {
 
 /** [container, label, spinner] classes per tone. */
 const TONE_CLASSES = {
-	primary: ["bg-accent", "text-accent-foreground", "accent-accent-foreground"],
+	primary: ["bg-accent-soft", "text-foreground", "accent-foreground"],
 	secondary: ["bg-raised", "text-foreground", "accent-foreground"],
 	danger: ["bg-raised", "text-danger", "accent-danger"],
 } as const;

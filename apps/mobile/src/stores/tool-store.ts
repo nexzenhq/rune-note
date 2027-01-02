@@ -58,6 +58,17 @@ interface ToolState {
 	laser: { trail: boolean };
 }
 
+/** Versions before 1 came with three pen colours. Adds the later ones after the user's own. */
+const withNewColors = (saved: unknown): unknown => {
+	const old = (saved ?? {}) as Partial<ToolState>;
+	const extend = <T extends InkPresets>(presets: T | undefined) =>
+		presets && {
+			...presets,
+			colors: [...new Set([...presets.colors, ...DEFAULT_PEN_COLORS.slice(3)])],
+		};
+	return { ...old, pen: extend(old.pen), shape: extend(old.shape) };
+};
+
 /** Lays saved settings over the defaults one section at a time, so options added later get theirs. */
 const withSaved = (initial: ToolState, saved: unknown): ToolState => {
 	const old = (saved ?? {}) as Partial<ToolState>;
@@ -127,6 +138,8 @@ export const useToolStore = create<ToolState>()(
 		{
 			name: "tools",
 			storage: createJSONStorage(() => Storage),
+			version: 1,
+			migrate: withNewColors,
 			merge: (saved, initial) => withSaved(initial, saved),
 		},
 	),
@@ -156,6 +169,21 @@ export const editPreset = (tool: InkTool, change: { color?: string; width?: numb
 		}),
 	});
 };
+
+/** Selects a colour, as a new preset unless there is one already. */
+export const addColor = (tool: InkTool, color: string) => {
+	const { colors } = useToolStore.getState()[tool];
+	const existing = colors.indexOf(color);
+	updateTool(
+		tool,
+		existing >= 0
+			? { color: existing }
+			: { colors: [...colors, color], color: colors.length },
+	);
+};
+
+export const isInkTool = (tool: ToolType): tool is InkTool =>
+	tool === "pen" || tool === "highlighter" || tool === "shape";
 
 const inkSpec = ({ colors, color, widths, width }: InkPresets, alpha = 1) => ({
 	color: toArgb(colors[color] ?? colors[0]!, alpha),

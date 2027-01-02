@@ -1,10 +1,9 @@
-import { Copy, FilePlus2, FileText, Image } from "lucide-react-native";
+import { CopyIcon, FilePlusIcon, FileTextIcon, GalleryIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { View } from "react-native";
 
 import { PaperPicker } from "@/components/library/PaperPicker";
 import { MenuDivider, MenuHeading, MenuItem } from "@/components/ui/MenuItem";
-import { PopoverButton } from "@/components/ui/PopoverButton";
 import { Segmented } from "@/components/ui/Segmented";
 import { nextPage } from "@/lib/next-page";
 import { pageFromPaper } from "@/lib/papers";
@@ -13,6 +12,8 @@ import { insertPages, type NewPage } from "@/stores/library-store";
 import { attempt } from "@/stores/notice-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 import type { NoteDocument } from "@/types/library";
+
+import { BarMenu } from "./Bar";
 
 interface AddPageMenuProps {
 	document: NoteDocument;
@@ -39,7 +40,7 @@ export const AddPageMenu = ({ document, current, onAdded }: AddPageMenuProps) =>
 		onAdded(at);
 	};
 	return (
-		<PopoverButton icon={FilePlus2} label="Add page" tone="nav" size={20} width={340}>
+		<BarMenu icon={FilePlusIcon} label="Add page">
 			{(close) => {
 				const run = (task: () => Promise<NewPage[]>) => () => {
 					close();
@@ -54,7 +55,7 @@ export const AddPageMenu = ({ document, current, onAdded }: AddPageMenuProps) =>
 							onChange={setPosition}
 						/>
 						<MenuItem
-							icon={Copy}
+							icon={CopyIcon}
 							label="Same paper as this page"
 							onPress={() => {
 								close();
@@ -62,12 +63,12 @@ export const AddPageMenu = ({ document, current, onAdded }: AddPageMenuProps) =>
 							}}
 						/>
 						<MenuItem
-							icon={Image}
+							icon={GalleryIcon}
 							label="Pictures"
 							onPress={run(async () => (await pickPictures(true)).map(picturePage))}
 						/>
 						<MenuItem
-							icon={FileText}
+							icon={FileTextIcon}
 							label="PDF pages"
 							onPress={run(async () => {
 								const files = await Promise.all(((await pickPdfs()) ?? []).map(pdfPages));
@@ -90,6 +91,6 @@ export const AddPageMenu = ({ document, current, onAdded }: AddPageMenuProps) =>
 					</View>
 				);
 			}}
-		</PopoverButton>
+		</BarMenu>
 	);
 };

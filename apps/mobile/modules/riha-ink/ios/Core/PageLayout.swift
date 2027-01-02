@@ -26,6 +26,16 @@ struct PageLayout {
   var pixels: CGFloat = 2
   /// Space the keyboard or the zoom window covers, so the end of a note can still scroll into view.
   var bottomInset: CGFloat = 0
+  /// Space that toolbars floating over the view cover. In vertical mode the first page starts at the top of
+  /// the view, under the toolbar, and can be pulled down clear of it, unless pages are `centered`. In horizontal
+  /// mode pages sit in between.
+  private(set) var barTop: CGFloat = 0
+  private(set) var barBottom: CGFloat = 0
+  /// In vertical mode, whether a page shorter than the view rests in the middle of it, for phones. The middle of the
+  /// view and not of the free part, so the page stays put when toolbars come and go.
+  private(set) var centered = false
+  /// Whether the page can be pulled clear of the toolbar, as set by `startPan`.
+  private var pullable = true
   private let gap: CGFloat = 14
 
   /// Page heights at zoom 1, summed. `offsets[i]` is where page i starts.
@@ -34,6 +44,18 @@ struct PageLayout {
   mutating func resize(_ size: CGSize) {
     self.size = size
     measure()
+  }
+
+  /// Only a pull that starts at the top clears the toolbar, so scrolling back up stops there.
+  mutating func startPan() { pullable = y < 1 }
+
+  /// In horizontal mode a page resting at the top moves along with the bar above it.
+  mutating func setBars(top: CGFloat, bottom: CGFloat, centered: Bool = false) {
+    let atTop = !vertical && y <= minY
+    barTop = top
+    barBottom = bottom
+    self.centered = centered
+    if atTop { y = minY }
   }
 
   private mutating func measure() {
@@ -46,16 +68,24 @@ struct PageLayout {
   private func pageHeight(_ i: Int) -> CGFloat { pages[i].height * scale(i) }
   private var pageWidth: CGFloat { size.width * zoom }
   private var slot: CGFloat { max(pageWidth, size.width) + gap }
+  /// Height of the view that toolbars leave free.
+  private var freeHeight: CGFloat { size.height - barTop - barBottom }
   private var contentHeight: CGFloat { offsets[pages.count] * zoom + gap * CGFloat(max(0, pages.count - 1)) }
 
   /// Small enough to see one whole page, or half size when scrolling vertically.
   var minZoom: CGFloat {
     guard size.width > 0, let tallest = pages.indices.map({ pages[$0].height * base($0) }).max() else { return 1 }
-    let whole = min(1, size.height / tallest)
+    let whole = min(1, freeHeight / tallest)
     return vertical ? min(whole, 0.5) : whole
   }
 
   private func snap(_ value: CGFloat) -> CGFloat { (value * pixels).rounded() / pixels }
+
+  /// Space above page i when it rests in vertical mode.
+  private func lead(_ i: Int) -> CGFloat {
+    if centered { return max(barTop, (size.height - pageHeight(i)) / 2) }
+    return barTop > 0 ? 0 : max(0, (freeHeight - contentHeight) / 2)
+  }
 
   func left(_ i: Int) -> CGFloat {
     snap((vertical ? 0 : CGFloat(i) * slot) + max(0, (size.width - pageWidth) / 2) - x)
@@ -64,8 +94,8 @@ struct PageLayout {
   func top(_ i: Int) -> CGFloat {
     snap(
       vertical
-        ? offsets[i] * zoom + gap * CGFloat(i) + max(0, (size.height - contentHeight) / 2) - y
-        : max(0, (size.height - pageHeight(i)) / 2) - y
+        ? offsets[i] * zoom + gap * CGFloat(i) + lead(0) - y
+        : max(0, (freeHeight - pageHeight(i)) / 2) - y
     )
   }
 
@@ -74,16 +104,33 @@ struct PageLayout {
 
   func minX(_ page: Int) -> CGFloat { vertical ? 0 : CGFloat(page) * slot }
   func maxX(_ page: Int) -> CGFloat { minX(page) + max(0, pageWidth - size.width) }
-  func maxY(_ page: Int) -> CGFloat { max(0, (vertical ? contentHeight : pageHeight(page)) - size.height + bottomInset) }
+  var minY: CGFloat { vertical && (centered || !pullable) ? 0 : -barTop }
+  func maxY(_ page: Int) -> CGFloat {
+    let end = (vertical ? contentHeight : pageHeight(page)) - size.height + max(bottomInset, barBottom)
+    if !vertical { return max(minY, end) }
+    // Far enough for the last page to rest in the middle as well.
+    return centered ? max(restingY(pages.count - 1), end + lead(0)) : max(0, end)
+  }
+
+  /// Scroll offset in vertical mode that leaves `lead` above page i.
+  private func restingY(_ i: Int) -> CGFloat {
+    pages.isEmpty ? 0 : max(0, offsets[i] * zoom + gap * CGFloat(i) + lead(0) - lead(i))
+  }
+
+  /// Where the page comes to rest near `y`. Pulled down, it ends up clear of the toolbar or back at the top.
+  func restY(_ page: Int, _ y: CGFloat) -> CGFloat {
+    let near = min(max(y, minY), maxY(page))
+    return !vertical || near >= 0 ? near : near < minY / 2 ? minY : 0
+  }
 
   mutating func clamp(_ page: Int) {
     x = min(max(x, minX(page)), maxX(page))
-    y = min(max(y, 0), maxY(page))
+    y = restY(page, y)
   }
 
-  /// Scroll offset that puts the top of page i at the top of the view.
+  /// Scroll offset that puts page i where it rests: at the top of the view, in the middle or below the toolbar.
   func pageY(_ i: Int) -> CGFloat {
-    vertical ? min(max(offsets[i] * zoom + gap * CGFloat(i), 0), maxY(i)) : 0
+    vertical ? min(restingY(i), maxY(i)) : minY
   }
 
   var current: Int {
@@ -112,8 +159,11 @@ struct PageLayout {
     x = minX(i)
     y = pageY(i)
     x += left(i) + spot.x * scale(i)
-    y += top(i) + spot.y * scale(i)
+    // A centered page that showed its top goes back to the middle.
+    if !vertical || !centered || spot.y > 0 { y += top(i) + spot.y * scale(i) }
     clamp(i)
+    // A note always opens at the top, also when it was left pulled down.
+    if vertical { y = max(0, y) }
   }
 
   /// Zooms while keeping the paper under `focus` in place.

@@ -1,4 +1,4 @@
-import { X } from "lucide-react-native";
+import { CloseIcon } from "@/components/ui/icons";
 import { View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
@@ -30,7 +30,7 @@ export const UpdateBanner = () => {
 			/>
 			{!step && (
 				<IconButton
-					icon={X}
+					icon={CloseIcon}
 					label="Not now"
 					onPress={() => useUpdateStore.setState({ hidden: release.version })}
 				/>

@@ -1,42 +1,39 @@
-import { ArrowLeft, ArrowRight, CornerDownLeft, X } from "lucide-react-native";
+import {
+	ArrowLeftIcon,
+	ArrowRightIcon,
+	ArrowToDownLeftIcon,
+	CloseIcon,
+} from "@/components/ui/icons";
 import { View } from "react-native";
 
-import { IconButton } from "@/components/ui/IconButton";
+import { BarButton, Pill } from "./Bar";
 
 interface ZoomWindowBarProps {
-	/** Canvas height in dp; the native strip takes the same share of it. */
-	canvasHeight: number;
+	/** Distance from the bottom of the canvas. */
+	bottom: number;
 	onStep: (direction: "forward" | "back" | "line") => void;
 	onClose: () => void;
 }
 
-/** Matches `ZoomWindow.layout` in Kotlin and Swift. */
-const stripHeight = (canvasHeight: number) => Math.min(canvasHeight * 0.4, 280);
+/** Height of the writing strip, which takes a share of the canvas. Matches `ZoomWindow.layout` in Kotlin and Swift. */
+export const stripHeight = (canvasHeight: number) => Math.min(canvasHeight * 0.4, 280);
 
 /** Buttons that sit on top of the magnified writing strip. */
-export const ZoomWindowBar = ({ canvasHeight, onStep, onClose }: ZoomWindowBarProps) => (
-	<View
-		className="absolute right-3 flex-row rounded-xl border border-border bg-bar shadow-md"
-		style={{ bottom: stripHeight(canvasHeight) + 8 }}
-	>
-		<IconButton
-			icon={ArrowLeft}
-			label="Move back"
-			size={20}
-			onPress={() => onStep("back")}
-		/>
-		<IconButton
-			icon={ArrowRight}
-			label="Move forward"
-			size={20}
-			onPress={() => onStep("forward")}
-		/>
-		<IconButton
-			icon={CornerDownLeft}
-			label="Next line"
-			size={20}
-			onPress={() => onStep("line")}
-		/>
-		<IconButton icon={X} label="Close zoom window" size={20} onPress={onClose} />
+export const ZoomWindowBar = ({ bottom, onStep, onClose }: ZoomWindowBarProps) => (
+	<View className="absolute right-3" style={{ bottom }}>
+		<Pill>
+			<BarButton icon={ArrowLeftIcon} label="Move back" onPress={() => onStep("back")} />
+			<BarButton
+				icon={ArrowRightIcon}
+				label="Move forward"
+				onPress={() => onStep("forward")}
+			/>
+			<BarButton
+				icon={ArrowToDownLeftIcon}
+				label="Next line"
+				onPress={() => onStep("line")}
+			/>
+			<BarButton icon={CloseIcon} label="Close zoom window" onPress={onClose} />
+		</Pill>
 	</View>
 );

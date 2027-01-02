@@ -1,127 +1,166 @@
-import {
-	Bookmark,
-	Ellipsis,
-	Eraser,
-	Hash,
-	LayoutTemplate,
-	MoveVertical,
-	Pointer,
-	Search,
-	Trash2,
-} from "lucide-react-native";
+import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, useWindowDimensions } from "react-native";
+import { ScrollView, View } from "react-native";
 
 import { PaperPicker } from "@/components/library/PaperPicker";
+import { PageThumb } from "@/components/PageThumb";
+import { AppText } from "@/components/ui/AppText";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog } from "@/components/ui/Dialog";
-import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
-import { PopoverButton } from "@/components/ui/PopoverButton";
+import {
+	ClipboardCopyIcon,
+	FileTextIcon,
+	FlatBrushIcon,
+	GoToIcon,
+	HandIcon,
+	PenIcon,
+	RulerAngularIcon,
+	SliderVerticalIcon,
+	TrashIcon,
+	TuningIcon,
+} from "@/components/ui/icons";
+import { MenuDivider, MenuHeading, MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { PromptDialog } from "@/components/ui/PromptDialog";
 import { PAPER_COLORS } from "@/lib/design-tokens";
 import { DEFAULT_PAPER } from "@/lib/papers";
-import { deletePages, updatePages } from "@/stores/library-store";
+import { deletePages, duplicatePages, updatePages } from "@/stores/library-store";
+import { attempt, notify } from "@/stores/notice-store";
 import { updateSettings, useSettingsStore } from "@/stores/settings-store";
 import type { NoteDocument } from "@/types/library";
 
-import { ShareItems } from "./ShareMenu";
+import { BarMenu } from "./Bar";
+import { NoteDetails } from "./NoteDetails";
 
 interface MoreMenuProps {
 	document: NoteDocument;
 	current: number;
 	fingerDraws: boolean;
+	/** Adds the note's name and details, for layouts that do not show the title. */
+	withDetails: boolean;
 	onGoTo: (index: number) => void;
 	onClearPage: () => void;
-	onSearch: () => void;
-	onBookmark: () => void;
 }
 
-/** Everything about the current page and note that does not need its own button. */
-export const MoreMenu = ({
+type DialogName = "goto" | "paper" | "delete";
+
+const MoreItems = ({
 	document,
 	current,
 	fingerDraws,
-	onGoTo,
+	withDetails,
 	onClearPage,
-	onSearch,
-	onBookmark,
-}: MoreMenuProps) => {
+	close,
+	onDialog,
+}: Omit<MoreMenuProps, "onGoTo"> & {
+	close: () => void;
+	onDialog: (name: DialogName) => void;
+}) => {
+	const router = useRouter();
 	const vertical = useSettingsStore((state) => state.vertical);
-	const [dialog, setDialog] = useState<"goto" | "paper" | "clear" | "delete" | null>(
-		null,
+	const [details, setDetails] = useState(false);
+	const page = document.pages[current];
+	const count = document.pages.length;
+	const run = (action: () => void) => () => {
+		close();
+		action();
+	};
+	if (details)
+		return <NoteDetails document={document} current={current} onClose={close} />;
+	return (
+		<View className="pb-1">
+			<MenuHeading>Page settings</MenuHeading>
+			<View className="flex-row items-center justify-between px-4 pb-2">
+				<AppText variant="headline" tone="muted" className="text-xl">
+					Page <AppText className="font-sans-semibold text-xl">{current + 1}</AppText>/
+					{count}
+				</AppText>
+				{page && <PageThumb page={page} width={44} className="rounded-lg" />}
+			</View>
+			<MenuDivider />
+			<MenuList>
+				{page && (
+					<MenuItem
+						icon={ClipboardCopyIcon}
+						label="Duplicate page"
+						onPress={run(
+							() =>
+								void attempt(async () => {
+									await duplicatePages(document.id, [page.id]);
+									notify("The copy is on the next page");
+								}),
+						)}
+					/>
+				)}
+				{!page?.file && (
+					<MenuItem
+						icon={RulerAngularIcon}
+						label="Change paper"
+						onPress={run(() => onDialog("paper"))}
+					/>
+				)}
+				<MenuItem
+					icon={GoToIcon}
+					label="Go to page"
+					value={`1 to ${count}`}
+					onPress={run(() => onDialog("goto"))}
+				/>
+				{/* Does not ask first, as undo brings everything back. */}
+				<MenuItem
+					icon={FlatBrushIcon}
+					danger
+					label="Clear page"
+					onPress={run(onClearPage)}
+				/>
+				<MenuItem
+					icon={TrashIcon}
+					danger
+					label="Move page to trash"
+					onPress={run(() => onDialog("delete"))}
+				/>
+			</MenuList>
+			<MenuHeading>Other settings</MenuHeading>
+			<MenuList>
+				{withDetails && (
+					<MenuItem
+						icon={FileTextIcon}
+						label="Note"
+						value={document.title}
+						onPress={() => setDetails(true)}
+					/>
+				)}
+				<MenuItem
+					icon={SliderVerticalIcon}
+					label="Scroll direction"
+					value={vertical ? "Vertical" : "Horizontal"}
+					onPress={() => updateSettings({ vertical: !vertical })}
+				/>
+				<MenuItem
+					icon={HandIcon}
+					label="One finger"
+					value={fingerDraws ? "Draws" : "Scrolls"}
+					onPress={() => updateSettings({ fingerMode: fingerDraws ? "scroll" : "draw" })}
+				/>
+				<MenuItem
+					icon={PenIcon}
+					label="Stylus and palm rejection"
+					onPress={run(() => router.push("/settings"))}
+				/>
+			</MenuList>
+		</View>
 	);
-	const narrow = useWindowDimensions().width < 700;
+};
+
+/** Everything about the current page and note that does not need its own button. */
+export const MoreMenu = ({ onGoTo, ...props }: MoreMenuProps) => {
+	const { document, current } = props;
+	const [dialog, setDialog] = useState<DialogName | null>(null);
 	const page = document.pages[current];
 	const closeDialog = () => setDialog(null);
 	return (
 		<>
-			<PopoverButton icon={Ellipsis} label="More" tone="nav" width={290}>
-				{(close) => {
-					const run = (action: () => void) => () => {
-						close();
-						action();
-					};
-					return (
-						<>
-							{narrow && (
-								<>
-									<MenuItem
-										icon={Search}
-										label="Search in this note"
-										onPress={run(onSearch)}
-									/>
-									<MenuItem
-										icon={Bookmark}
-										label={page?.bookmarked ? "Remove bookmark" : "Bookmark this page"}
-										onPress={run(onBookmark)}
-									/>
-									<MenuDivider />
-									<ShareItems document={document} current={current} close={close} />
-									<MenuDivider />
-								</>
-							)}
-							<MenuItem
-								icon={MoveVertical}
-								label="Vertical scrolling"
-								checked={vertical}
-								onPress={run(() => updateSettings({ vertical: !vertical }))}
-							/>
-							<MenuItem
-								icon={Pointer}
-								label="Draw with a finger"
-								checked={fingerDraws}
-								onPress={run(() =>
-									updateSettings({ fingerMode: fingerDraws ? "scroll" : "draw" }),
-								)}
-							/>
-							<MenuDivider />
-							<MenuItem
-								icon={Hash}
-								label="Go to page"
-								onPress={run(() => setDialog("goto"))}
-							/>
-							{!page?.file && (
-								<MenuItem
-									icon={LayoutTemplate}
-									label="Change paper"
-									onPress={run(() => setDialog("paper"))}
-								/>
-							)}
-							<MenuItem
-								icon={Eraser}
-								label="Clear page"
-								onPress={run(() => setDialog("clear"))}
-							/>
-							<MenuItem
-								icon={Trash2}
-								danger
-								label="Delete page"
-								onPress={run(() => setDialog("delete"))}
-							/>
-						</>
-					);
-				}}
-			</PopoverButton>
+			<BarMenu icon={TuningIcon} label="Page and note settings">
+				{(close) => <MoreItems {...props} close={close} onDialog={setDialog} />}
+			</BarMenu>
 			{dialog === "goto" && (
 				<PromptDialog
 					title={`Go to page (1 to ${document.pages.length})`}
@@ -152,20 +191,11 @@ export const MoreMenu = ({
 					</ScrollView>
 				</Dialog>
 			)}
-			{dialog === "clear" && (
-				<ConfirmDialog
-					title="Clear this page?"
-					message="Removes everything you added to the page. You can undo it."
-					action="Clear"
-					onConfirm={onClearPage}
-					onClose={closeDialog}
-				/>
-			)}
 			{dialog === "delete" && page && (
 				<ConfirmDialog
-					title="Delete this page?"
-					message="You can bring it back from the trash."
-					action="Delete"
+					title="Move this page to the trash?"
+					message="You can bring it back from there."
+					action="Move to trash"
 					onConfirm={() => deletePages(document.id, [page.id])}
 					onClose={closeDialog}
 				/>

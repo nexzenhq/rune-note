@@ -1,5 +1,5 @@
+import { RefreshIcon } from "@/components/ui/icons";
 import Constants from "expo-constants";
-import { RefreshCw } from "lucide-react-native";
 
 import { MenuItem } from "@/components/ui/MenuItem";
 import { SwitchRow } from "@/components/ui/SwitchRow";
@@ -27,7 +27,7 @@ export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
 		<>
 			{release ? (
 				<MenuItem
-					icon={RefreshCw}
+					icon={RefreshIcon}
 					label={`Update to ${release.version}`}
 					detail={updateStatus(release, step, done)}
 					disabled={busy || step !== null}
@@ -35,7 +35,7 @@ export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
 				/>
 			) : otaReady ? (
 				<MenuItem
-					icon={RefreshCw}
+					icon={RefreshIcon}
 					label="Restart to finish update"
 					detail="A small update is downloaded and ready"
 					disabled={busy}
@@ -43,7 +43,7 @@ export const UpdateSection = ({ busy, run }: UpdateSectionProps) => {
 				/>
 			) : (
 				<MenuItem
-					icon={RefreshCw}
+					icon={RefreshIcon}
 					label="Check for updates"
 					detail={`Version ${Constants.expoConfig?.version} is installed`}
 					disabled={busy}

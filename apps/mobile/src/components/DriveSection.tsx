@@ -1,4 +1,4 @@
-import { CloudDownload, CloudUpload, LogOut } from "lucide-react-native";
+import { CloudDownloadIcon, CloudUploadIcon, LogoutIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { ScrollView } from "react-native";
 
@@ -44,7 +44,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 	if (!email)
 		return (
 			<MenuItem
-				icon={CloudUpload}
+				icon={CloudUploadIcon}
 				label="Back up to Google Drive"
 				detail="Log in once, then it backs up every day on Wi-Fi"
 				disabled={busy}
@@ -57,7 +57,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 		<>
 			{problem ? (
 				<MenuItem
-					icon={CloudUpload}
+					icon={CloudUploadIcon}
 					danger
 					label="Google Drive backup stopped"
 					detail={`${problem}. Tap to log in and try again.`}
@@ -66,7 +66,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 				/>
 			) : (
 				<MenuItem
-					icon={CloudUpload}
+					icon={CloudUploadIcon}
 					label="Back up to Google Drive now"
 					detail={`${last}. Runs every day on Wi-Fi.`}
 					disabled={busy}
@@ -77,7 +77,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 				/>
 			)}
 			<MenuItem
-				icon={CloudDownload}
+				icon={CloudDownloadIcon}
 				label="Restore from Google Drive"
 				detail="Choose one of the last backups"
 				disabled={busy}
@@ -89,7 +89,7 @@ export const DriveSection = ({ busy, run }: DriveSectionProps) => {
 			/>
 			<MenuDivider />
 			<MenuItem
-				icon={LogOut}
+				icon={LogoutIcon}
 				label="Log out of Google Drive"
 				detail={email}
 				disabled={busy}

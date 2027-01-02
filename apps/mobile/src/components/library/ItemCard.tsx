@@ -1,9 +1,10 @@
 import {
-	ChevronDown,
-	CircleCheck,
-	Folder as FolderIcon,
-	Star,
-} from "lucide-react-native";
+	AltArrowDownIcon,
+	CheckCircleIcon,
+	FolderWithFilesIcon,
+	StarIcon,
+	StarOutlineIcon,
+} from "@/components/ui/icons";
 import { Pressable, View } from "react-native";
 
 import { PageThumb } from "@/components/PageThumb";
@@ -37,12 +38,7 @@ const FolderArt = ({ color, size }: { color: string; size: number }) => (
 			className="absolute inset-x-0 bottom-0 items-center justify-center rounded-xl rounded-tl-none shadow-md"
 			style={{ backgroundColor: color, top: size * 0.1 }}
 		>
-			<Icon
-				icon={FolderIcon}
-				size={size * 0.26}
-				strokeWidth={1.4}
-				colorClassName="accent-white"
-			/>
+			<Icon icon={FolderWithFilesIcon} size={size * 0.26} colorClassName="accent-white" />
 		</View>
 	</View>
 );
@@ -67,8 +63,9 @@ export const ItemCard = ({
 	onStar,
 }: ItemCardProps) => {
 	const list = layout === "list";
-	// The plain muted star would vanish against a coloured folder.
+	// The plain muted star would vanish against a coloured folder, and against paper in the dark theme.
 	const onFolder = !list && item.kind === "folder";
+	const plainStar = list ? "accent-muted" : "accent-nav/70";
 	const star = onStar && (
 		<Pressable
 			accessibilityRole="button"
@@ -81,12 +78,11 @@ export const ItemCard = ({
 			)}
 		>
 			<Icon
-				icon={Star}
+				icon={item.starred ? StarIcon : StarOutlineIcon}
 				size={20}
 				colorClassName={
-					onFolder ? "accent-white" : item.starred ? "accent-accent" : "accent-muted"
+					onFolder ? "accent-white" : item.starred ? "accent-accent" : plainStar
 				}
-				filled={item.starred}
 			/>
 		</Pressable>
 	);
@@ -116,7 +112,7 @@ export const ItemCard = ({
 				{selected && (
 					<View className="absolute right-1 bottom-1 rounded-full bg-accent">
 						<Icon
-							icon={CircleCheck}
+							icon={CheckCircleIcon}
 							size={28}
 							colorClassName="accent-accent-foreground"
 						/>
@@ -142,7 +138,9 @@ export const ItemCard = ({
 					>
 						{item.title}
 					</AppText>
-					{onMenu && <Icon icon={ChevronDown} size={14} colorClassName="accent-accent" />}
+					{onMenu && (
+						<Icon icon={AltArrowDownIcon} size={14} colorClassName="accent-accent" />
+					)}
 				</View>
 				<AppText variant="label" tone="muted" numberOfLines={1}>
 					{detail}

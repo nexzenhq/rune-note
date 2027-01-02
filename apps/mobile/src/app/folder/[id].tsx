@@ -11,6 +11,7 @@ const FolderScreen = () => {
 	if (!folder) return <Redirect href="/" />;
 	return (
 		<LibraryScreen
+			tab="/"
 			title={folder.title}
 			items={childrenOf(items, id)}
 			folder={{ id }}

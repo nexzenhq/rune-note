@@ -1,12 +1,12 @@
-import { useRouter } from "expo-router";
 import {
-	Camera,
-	FileText,
-	FolderPlus,
-	Image,
-	NotebookPen,
-	Zap,
-} from "lucide-react-native";
+	BoltIcon,
+	CameraIcon,
+	FileTextIcon,
+	FolderPlusIcon,
+	GalleryIcon,
+	NotebookIcon,
+} from "@/components/ui/icons";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
@@ -71,7 +71,7 @@ export const NewMenu = ({ parentId, anchor, onClose }: NewMenuProps) => {
 	return (
 		<Popover anchor={anchor} onClose={onClose} width={280}>
 			<MenuItem
-				icon={NotebookPen}
+				icon={NotebookIcon}
 				label="Notebook"
 				detail="Choose a cover and paper"
 				onPress={() => {
@@ -80,7 +80,7 @@ export const NewMenu = ({ parentId, anchor, onClose }: NewMenuProps) => {
 				}}
 			/>
 			<MenuItem
-				icon={Zap}
+				icon={BoltIcon}
 				label="Quick note"
 				detail="Start writing straight away"
 				onPress={() => {
@@ -88,16 +88,20 @@ export const NewMenu = ({ parentId, anchor, onClose }: NewMenuProps) => {
 					open(createQuickNote(parentId));
 				}}
 			/>
-			<MenuItem icon={FolderPlus} label="Folder" onPress={() => setNamingFolder(true)} />
-			<MenuDivider />
-			<MenuItem icon={FileText} label="Import PDF" onPress={run(handlePdf)} />
 			<MenuItem
-				icon={Image}
+				icon={FolderPlusIcon}
+				label="Folder"
+				onPress={() => setNamingFolder(true)}
+			/>
+			<MenuDivider />
+			<MenuItem icon={FileTextIcon} label="Import PDF" onPress={run(handlePdf)} />
+			<MenuItem
+				icon={GalleryIcon}
 				label="Pictures"
 				onPress={run(async () => fromPictures("Pictures", await pickPictures(true)))}
 			/>
 			<MenuItem
-				icon={Camera}
+				icon={CameraIcon}
 				label="Take a photo"
 				onPress={run(async () => {
 					const photo = await takePhoto();

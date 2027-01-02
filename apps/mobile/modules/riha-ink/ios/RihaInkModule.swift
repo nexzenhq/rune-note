@@ -9,7 +9,8 @@ private final class NotPortedException: Exception, @unchecked Sendable {
 private func notPorted() throws { throw NotPortedException() }
 
 public final class RihaInkModule: Module {
-  private var windowControlsWidth: CGFloat = 0
+  /// Width and middle, see `WindowControls.Place`.
+  private var windowControls: [CGFloat] = [0, 0]
 
   public func definition() -> ModuleDefinition {
     Name("RihaInk")
@@ -20,13 +21,13 @@ public final class RihaInkModule: Module {
       PageStore.shared.start(files: files, cache: cache)
       guard #available(iOS 26.0, *) else { return }
       DispatchQueue.main.async { [weak self] in
-        WindowControls.watch { width in
-          self?.windowControlsWidth = width
+        WindowControls.watch { place in
+          self?.windowControls = [place.width, place.middle]
           self?.sendEvent("onWindowControlsChange")
         }
       }
     }
-    Function("windowControlsWidth") { self.windowControlsWidth }
+    Function("windowControls") { self.windowControls }
     OnAppEntersBackground { PageStore.shared.flush() }
 
     // Page files
@@ -145,6 +146,9 @@ public final class RihaInkModule: Module {
       Prop("vertical") { (view: InkEditorView, vertical: Bool) in view.nextProps.vertical = vertical }
       Prop("pages") { (view: InkEditorView, pages: [PageRecord]) in view.nextProps.pages = pages.map(\.spec) }
       Prop("tool") { (view: InkEditorView, tool: ToolSpec) in view.nextProps.tool = tool }
+      Prop("barTop") { (view: InkEditorView, height: Double) in view.nextProps.barTop = height }
+      Prop("barBottom") { (view: InkEditorView, height: Double) in view.nextProps.barBottom = height }
+      Prop("centered") { (view: InkEditorView, centered: Bool) in view.nextProps.centered = centered }
       Prop("zoomWindow") { (view: InkEditorView, open: Bool) in view.nextProps.zoomWindow = open }
       OnViewDidUpdateProps { (view: InkEditorView) in view.applyProps() }
       Prop("fingerDraws") { (view: InkEditorView, on: Bool) in view.fingerDraws = on }
@@ -155,6 +159,7 @@ public final class RihaInkModule: Module {
       AsyncFunction("goToPage") { (view: InkEditorView, index: Int, animated: Bool) in view.goToPage(index, animated: animated) }
       AsyncFunction("clearPage") { (view: InkEditorView, inkOnly: Bool) in view.clearPage(inkOnly: inkOnly) }
       AsyncFunction("selectionAction") { (view: InkEditorView, name: String, color: Int?) in view.selectionAction(name, color: color) }
+      AsyncFunction("colorAt") { (view: InkEditorView, x: Double, y: Double) in view.colorAt(CGPoint(x: x, y: y)) }
       AsyncFunction("paste") { (view: InkEditorView, x: Double?, y: Double?) in
         view.paste(at: x.flatMap { x in y.map { CGPoint(x: x, y: $0) } })
       }
@@ -179,6 +184,19 @@ public final class RihaInkModule: Module {
       // Not ported yet
 
       AsyncFunction("readSelection") { (_: InkEditorView, _: String) in try notPorted() }
+    }
+
+    // After the canvas, as JS gets the first view when it does not ask for one by name.
+    View(IconView.self) {
+      ViewName("Icon")
+      Prop("shapes") { (view: IconView, shapes: String) in view.shapes = shapes }
+      Prop("color") { (view: IconView, color: Int) in view.color = UIColor(cgColor: .argb(Int32(truncatingIfNeeded: color))) }
+    }
+    View(BackdropBlurView.self) {
+      ViewName("BackdropBlur")
+      Prop("fade") { (view: BackdropBlurView, fade: Double) in view.fade = fade }
+      Prop("upwards") { (view: BackdropBlurView, upwards: Bool) in view.upwards = upwards }
+      Prop("strength") { (view: BackdropBlurView, strength: Double?) in view.strength = strength ?? 7.7 }
     }
   }
 }

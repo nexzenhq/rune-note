@@ -41,7 +41,7 @@ export const NoticeHost = () => {
 		<View
 			pointerEvents="none"
 			className="absolute inset-x-0 items-center px-6"
-			style={{ bottom: insets.bottom + 72 }}
+			style={{ bottom: insets.bottom + 84 }}
 		>
 			<Notice key={key} message={message} />
 		</View>

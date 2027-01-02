@@ -1,4 +1,4 @@
-import { Check } from "lucide-react-native";
+import { CheckIcon } from "@/components/ui/icons";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -52,7 +52,7 @@ export const ColorPicker = ({ value, onChange }: ColorPickerProps) => {
 							>
 								{shade === value && (
 									<Icon
-										icon={Check}
+										icon={CheckIcon}
 										size={18}
 										colorClassName={
 											hexToHsv(shade).v > 0.75 ? "accent-black" : "accent-white"

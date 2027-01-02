@@ -1,29 +1,38 @@
-import {
-	Bold,
-	Italic,
-	Minus,
-	Plus,
-	TextAlignCenter,
-	TextAlignEnd,
-	TextAlignStart,
-	Trash2,
-} from "lucide-react-native";
 import { useState } from "react";
 import { type GestureResponderEvent, Pressable, ScrollView, View } from "react-native";
 
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { ColorPicker } from "@/components/ui/ColorPicker";
-import { IconButton } from "@/components/ui/IconButton";
+import {
+	AddIcon,
+	CircleDashedIcon,
+	MinusIcon,
+	PipetteIcon,
+	TextAlignCenterIcon,
+	TextAlignLeftIcon,
+	TextAlignRightIcon,
+	TextBoldIcon,
+	TextItalicIcon,
+	TrashIcon,
+} from "@/components/ui/icons";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
-import { type Anchor, measure, Popover } from "@/components/ui/Popover";
+import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import { Slider } from "@/components/ui/Slider";
-import { Icon } from "@/components/ui/styled";
 import { splice } from "@/lib/arrays";
-import { cn } from "@/lib/cn";
 import { PALETTE } from "@/lib/design-tokens";
-import { editPreset, type InkTool, updateTool, useToolStore } from "@/stores/tool-store";
+import {
+	addColor,
+	editPreset,
+	type InkTool,
+	updateTool,
+	useToolStore,
+} from "@/stores/tool-store";
 
+import { BarButton, BarScroll } from "./Bar";
+import { BarSplit } from "./BarSplit";
+import { ColorWheel } from "./ColorWheel";
+import { ToolStrip } from "./ToolStrip";
 import { FontPanel, FONTS, TextBackgroundPanel } from "./ToolSettings";
 
 /** Widest line each tool offers, in mm. */
@@ -41,11 +50,6 @@ const nextDefaultColor = (tool: InkTool, existing: readonly string[]) => {
 	return shades.find((hex) => !used.has(hex)) ?? existing[0] ?? PALETTE[0][0];
 };
 
-const addColorPreset = (tool: InkTool, color: string) => {
-	const { colors } = useToolStore.getState()[tool];
-	updateTool(tool, { colors: [...colors, color], color: colors.length });
-};
-
 const removeColorPreset = (tool: InkTool, index: number) => {
 	const { colors, color } = useToolStore.getState()[tool];
 	if (colors.length <= 1) return;
@@ -53,34 +57,22 @@ const removeColorPreset = (tool: InkTool, index: number) => {
 	updateTool(tool, { colors: next, color: Math.min(color, next.length - 1) });
 };
 
-/** Dashed circle with a plus badge at the end of the colour presets. */
-const AddColorButton = ({
-	onPress,
-}: {
-	onPress: (event: GestureResponderEvent) => void;
-}) => (
-	<Pressable
-		accessibilityRole="button"
-		accessibilityLabel="Add colour preset"
-		onPress={onPress}
-		className="h-11 w-10 items-center justify-center active:opacity-70"
-	>
-		<View className="size-7 items-center justify-center">
-			<View className="size-6 rounded-full border border-dashed border-accent" />
-			<View className="absolute top-0 right-0 size-3.5 items-center justify-center rounded-full bg-accent">
-				<Icon
-					icon={Plus}
-					size={9}
-					strokeWidth={3}
-					colorClassName="accent-accent-foreground"
-				/>
-			</View>
-		</View>
-	</Pressable>
-);
+/** How many colours fit next to the tools. */
+const FEW_COLORS = 3;
+
+interface ToolOptionsProps {
+	/** Only the first colours, and the selected one in place of the last of them if it is not there. */
+	few?: boolean;
+	/** Adds the eyedropper, and lets every section scroll on its own. */
+	eyedropper?: { active: boolean; onPress: () => void };
+}
 
 /** Thickness and colour presets. Tapping the selected one edits it. */
-const InkPresetRow = ({ tool }: { tool: InkTool }) => {
+const InkPresetRow = ({
+	tool,
+	few,
+	eyedropper,
+}: ToolOptionsProps & { tool: InkTool }) => {
 	const presets = useToolStore((state) => state[tool]);
 	const [editing, setEditing] = useState<{
 		kind: "color" | "width" | "addColor";
@@ -89,69 +81,107 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 	const [draftColor, setDraftColor] = useState(
 		() => presets.colors[presets.color] ?? presets.colors[0]!,
 	);
+	const measure = useMeasure();
 	const edit = (kind: "color" | "width", event: GestureResponderEvent) =>
-		measure(event, (anchor) => setEditing({ kind, anchor }));
+		measure(event, (anchor) => setEditing({ kind, anchor }), 32);
 	const openAdd = (event: GestureResponderEvent) => {
 		setDraftColor(nextDefaultColor(tool, presets.colors));
-		measure(event, (anchor) => setEditing({ kind: "addColor", anchor }));
+		measure(event, (anchor) => setEditing({ kind: "addColor", anchor }), 32);
 	};
 
+	const wheel = (
+		<BarButton label="Edit colour" onPress={(event) => edit("color", event)}>
+			<ColorWheel />
+		</BarButton>
+	);
+	const widths = presets.widths.map((width, index) => {
+		const selected = index === presets.width;
+		return (
+			<BarButton
+				key={index}
+				label={`Thickness ${millimetres(width)}`}
+				hint={selected ? "Opens the thickness slider" : undefined}
+				selected={selected}
+				onPress={(event) =>
+					selected ? edit("width", event) : updateTool(tool, { width: index })
+				}
+			>
+				<View
+					className="w-[22px] rounded-full bg-foreground"
+					style={{ height: 1 + (width / MAX_WIDTH[tool]) * 9 }}
+				/>
+			</BarButton>
+		);
+	});
+	const pressColor = (index: number, event: GestureResponderEvent) =>
+		index === presets.color ? edit("color", event) : updateTool(tool, { color: index });
+	const colors = presets.colors.map((color, index) => ({
+		id: String(index),
+		label: `Colour ${index + 1}, ${color}`,
+		hint: index === presets.color ? "Opens the colour picker" : undefined,
+		content: (
+			<View
+				className="size-5 rounded-full border border-muted/30"
+				style={{ backgroundColor: color }}
+			/>
+		),
+	}));
+	const lastShown = few ? Math.max(FEW_COLORS - 1, presets.color) : Infinity;
+
 	return (
-		<View className="flex-row items-center">
-			{presets.widths.map((width, index) => {
-				const selected = index === presets.width;
-				return (
-					<Pressable
-						key={index}
-						accessibilityRole="button"
-						accessibilityLabel={`Thickness ${millimetres(width)}`}
-						accessibilityHint={selected ? "Opens the thickness slider" : undefined}
-						accessibilityState={{ selected }}
-						onPress={(event) =>
-							selected ? edit("width", event) : updateTool(tool, { width: index })
+		<View className="h-full min-w-0 shrink flex-row items-center">
+			{eyedropper ? (
+				<BarSplit
+					start={{
+						id: "widths",
+						content: <BarScroll>{widths}</BarScroll>,
+					}}
+					end={{
+						id: "picker",
+						className: "shrink-0",
+						content: (
+							<BarScroll>
+								<BarButton
+									icon={PipetteIcon}
+									label="Pick a colour from the page"
+									selected={eyedropper.active}
+									onPress={eyedropper.onPress}
+								/>
+								{wheel}
+							</BarScroll>
+						),
+					}}
+				>
+					<ToolStrip
+						tools={[
+							...colors,
+							{ id: "add", label: "Add colour", icon: CircleDashedIcon },
+						]}
+						active={String(presets.color)}
+						onPress={(id, event) =>
+							id === "add" ? openAdd(event) : pressColor(Number(id), event)
 						}
-						className={cn(
-							"h-9 w-10 items-center justify-center rounded-lg",
-							selected && "bg-accent-soft",
-						)}
-					>
-						<View
-							className="w-6 rounded-full bg-foreground"
-							style={{ height: 1.5 + (width / MAX_WIDTH[tool]) * 13 }}
-						/>
-					</Pressable>
-				);
-			})}
-			<View className="mx-2 h-6 w-px bg-border" />
-			{presets.colors.map((color, index) => {
-				const selected = index === presets.color;
-				return (
-					<Pressable
-						key={index}
-						accessibilityRole="button"
-						accessibilityLabel={`Colour ${index + 1}, ${color}`}
-						accessibilityHint={selected ? "Opens the colour picker" : undefined}
-						accessibilityState={{ selected }}
-						onPress={(event) =>
-							selected ? edit("color", event) : updateTool(tool, { color: index })
-						}
-						className="h-11 w-10 items-center justify-center"
-					>
-						<View
-							className={cn(
-								"size-8 items-center justify-center rounded-full border-2",
-								selected ? "border-accent" : "border-transparent",
-							)}
-						>
-							<View
-								className="size-6 rounded-full border border-muted/50"
-								style={{ backgroundColor: color }}
-							/>
-						</View>
-					</Pressable>
-				);
-			})}
-			<AddColorButton onPress={openAdd} />
+					/>
+				</BarSplit>
+			) : (
+				<>
+					{widths}
+					{wheel}
+					{colors.map(({ id, content, ...color }, index) =>
+						few && index >= FEW_COLORS - 1 && index !== lastShown ? null : (
+							<BarButton
+								key={id}
+								{...color}
+								selected={index === presets.color}
+								onPress={(event) => pressColor(index, event)}
+							>
+								{content}
+							</BarButton>
+						),
+					)}
+					<BarButton icon={CircleDashedIcon} label="Add colour" onPress={openAdd} />
+				</>
+			)}
 			<Popover
 				anchor={editing?.anchor ?? null}
 				onClose={() => setEditing(null)}
@@ -168,7 +198,7 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 							<>
 								<MenuDivider />
 								<MenuItem
-									icon={Trash2}
+									icon={TrashIcon}
 									danger
 									label="Remove colour"
 									onPress={() => {
@@ -190,7 +220,7 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 								label="Add"
 								tone="primary"
 								onPress={() => {
-									addColorPreset(tool, draftColor);
+									addColor(tool, draftColor);
 									setEditing(null);
 								}}
 							/>
@@ -217,120 +247,89 @@ const InkPresetRow = ({ tool }: { tool: InkTool }) => {
 const EraserOptions = () => {
 	const { sizes, size } = useToolStore((state) => state.eraser);
 	return (
-		<View className="flex-row items-center">
+		<View className="h-full flex-row items-center">
 			{sizes.map((diameter, index) => (
-				<Pressable
+				<BarButton
 					key={diameter}
-					accessibilityRole="button"
-					accessibilityLabel={`Eraser size ${index + 1}`}
-					accessibilityState={{ selected: index === size }}
+					label={`Eraser size ${index + 1}`}
+					selected={index === size}
 					onPress={() => updateTool("eraser", { size: index })}
-					className={cn(
-						"h-9 w-12 items-center justify-center rounded-lg",
-						index === size && "bg-accent-soft",
-					)}
 				>
 					<View
 						className="rounded-full border-2 border-foreground"
-						style={{ width: 9 + index * 7, height: 9 + index * 7 }}
+						style={{ width: 9 + index * 6, height: 9 + index * 6 }}
 					/>
-				</Pressable>
+				</BarButton>
 			))}
 		</View>
 	);
 };
 
 const ALIGNMENTS = [
-	{ icon: TextAlignStart, label: "Align left" },
-	{ icon: TextAlignCenter, label: "Align centre" },
-	{ icon: TextAlignEnd, label: "Align right" },
+	{ icon: TextAlignLeftIcon, label: "Align left" },
+	{ icon: TextAlignCenterIcon, label: "Align centre" },
+	{ icon: TextAlignRightIcon, label: "Align right" },
 ];
 
 type TextPanel = "font" | "color" | "background";
 
 /** Font, size, alignment, colour and background, in GoodNotes 5 order. */
-const TextOptions = ({ wrap = false }: { wrap?: boolean }) => {
+const TextOptions = () => {
 	const text = useToolStore((state) => state.text);
 	const [panel, setPanel] = useState<{ kind: TextPanel; anchor: Anchor } | null>(null);
+	const measure = useMeasure();
 	const open = (kind: TextPanel) => (event: GestureResponderEvent) =>
-		measure(event, (anchor) => setPanel({ kind, anchor }));
+		measure(event, (anchor) => setPanel({ kind, anchor }), 32);
 	const resize = (step: number) =>
 		updateTool("text", { size: Math.min(96, Math.max(6, text.size + step)) });
 	const alignment = ALIGNMENTS[text.align] ?? ALIGNMENTS[0]!;
 	return (
-		<View
-			className={cn("flex-row items-center gap-1", wrap && "flex-wrap justify-center")}
-		>
+		<View className="h-full flex-row items-center">
 			<Pressable
 				accessibilityRole="button"
 				accessibilityLabel={`Font, ${FONTS[text.font]}`}
 				onPress={open("font")}
-				className="h-9 min-w-24 items-center justify-center rounded-lg bg-raised px-3"
+				className="h-full justify-center px-1 active:opacity-60"
 			>
-				<AppText variant="callout" className="font-sans-medium">
-					{FONTS[text.font]}
-				</AppText>
+				<View className="h-8 min-w-20 items-center justify-center rounded-lg bg-raised px-3">
+					<AppText variant="callout" className="font-sans-medium">
+						{FONTS[text.font]}
+					</AppText>
+				</View>
 			</Pressable>
-			<View className="flex-row items-center">
-				<IconButton
-					icon={Minus}
-					label="Smaller text"
-					size={16}
-					className="w-8"
-					onPress={() => resize(-1)}
-				/>
-				<AppText variant="callout" className="min-w-6 text-center font-sans-medium">
-					{Math.round(text.size)}
-				</AppText>
-				<IconButton
-					icon={Plus}
-					label="Larger text"
-					size={16}
-					className="w-8"
-					onPress={() => resize(1)}
-				/>
-			</View>
-			<IconButton
+			<BarButton icon={MinusIcon} label="Smaller text" onPress={() => resize(-1)} />
+			<AppText variant="callout" className="min-w-5 text-center font-sans-medium">
+				{Math.round(text.size)}
+			</AppText>
+			<BarButton icon={AddIcon} label="Larger text" onPress={() => resize(1)} />
+			<BarButton
 				icon={alignment.icon}
 				label={alignment.label}
-				size={18}
 				onPress={() =>
 					updateTool("text", { align: (text.align + 1) % ALIGNMENTS.length })
 				}
 			/>
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel="Text colour"
-				onPress={open("color")}
-				className="size-10 items-center justify-center"
-			>
+			<BarButton label="Text colour" onPress={open("color")}>
 				<View
-					className="size-6 rounded-full border border-muted/50"
+					className="size-5 rounded-full border border-muted/30"
 					style={{ backgroundColor: text.color }}
 				/>
-			</Pressable>
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel="Text background"
-				onPress={open("background")}
-				className="size-10 items-center justify-center"
-			>
+			</BarButton>
+			<BarButton label="Text background" onPress={open("background")}>
 				<View
-					className="size-6 rounded-md border-2 border-muted/50"
+					className="size-5 rounded-md border-2 border-muted/50"
 					style={text.background ? { backgroundColor: text.background } : undefined}
 				/>
-			</Pressable>
-			<IconButton
-				icon={Bold}
+			</BarButton>
+			<BarButton
+				icon={TextBoldIcon}
 				label="Bold"
-				size={18}
 				selected={text.bold}
 				onPress={() => updateTool("text", { bold: !text.bold })}
 			/>
-			<IconButton
-				icon={Italic}
+			<BarButton
+				icon={TextItalicIcon}
 				label="Italic"
-				size={18}
 				selected={text.italic}
 				onPress={() => updateTool("text", { italic: !text.italic })}
 			/>
@@ -355,180 +354,21 @@ const HINTS = {
 	hand: "",
 } as const;
 
-/** Width presets, thickness slider, colour presets and palette in one popover for narrow screens. */
-const CompactInkOptions = ({ tool }: { tool: InkTool }) => {
-	const presets = useToolStore((state) => state[tool]);
-	return (
-		<ScrollView className="max-h-112">
-			<View className="flex-row items-center justify-center gap-1 pt-3">
-				{presets.widths.map((width, index) => {
-					const selected = index === presets.width;
-					return (
-						<Pressable
-							key={index}
-							accessibilityRole="button"
-							accessibilityLabel={`Thickness ${millimetres(width)}`}
-							accessibilityState={{ selected }}
-							onPress={() => updateTool(tool, { width: index })}
-							className={cn(
-								"h-9 w-12 items-center justify-center rounded-lg",
-								selected && "bg-accent-soft",
-							)}
-						>
-							<View
-								className="w-6 rounded-full bg-foreground"
-								style={{ height: 1.5 + (width / MAX_WIDTH[tool]) * 13 }}
-							/>
-						</Pressable>
-					);
-				})}
-			</View>
-			<Slider
-				label="Thickness"
-				min={tool === "highlighter" ? 1 : 0.1}
-				max={MAX_WIDTH[tool]}
-				value={presets.widths[presets.width] ?? 0.5}
-				format={millimetres}
-				onChange={(width) => editPreset(tool, { width })}
-			/>
-			<MenuDivider />
-			<View className="flex-row flex-wrap items-center justify-center gap-1 px-2 pt-2">
-				{presets.colors.map((color, index) => {
-					const selected = index === presets.color;
-					return (
-						<Pressable
-							key={index}
-							accessibilityRole="button"
-							accessibilityLabel={`Colour ${index + 1}, ${color}`}
-							accessibilityState={{ selected }}
-							onPress={() => updateTool(tool, { color: index })}
-							className="h-11 w-10 items-center justify-center"
-						>
-							<View
-								className={cn(
-									"size-8 items-center justify-center rounded-full border-2",
-									selected ? "border-accent" : "border-transparent",
-								)}
-							>
-								<View
-									className="size-6 rounded-full border border-muted/50"
-									style={{ backgroundColor: color }}
-								/>
-							</View>
-						</Pressable>
-					);
-				})}
-				<AddColorButton
-					onPress={() => addColorPreset(tool, nextDefaultColor(tool, presets.colors))}
-				/>
-			</View>
-			<ColorPicker
-				key={`${presets.color}:${presets.colors.length}`}
-				value={presets.colors[presets.color] ?? presets.colors[0]!}
-				onChange={(color) => editPreset(tool, { color })}
-			/>
-			{presets.colors.length > 1 && (
-				<>
-					<MenuDivider />
-					<MenuItem
-						icon={Trash2}
-						danger
-						label="Remove colour"
-						onPress={() => removeColorPreset(tool, presets.color)}
-					/>
-				</>
-			)}
-		</ScrollView>
-	);
-};
-
-/** Pinned right-edge button on narrow screens that opens the active tool's presets in a popover. */
-export const ToolOptionsButton = () => {
-	const active = useToolStore((state) => state.active);
-	const dotColor = useToolStore((state) => {
-		switch (state.active) {
-			case "pen":
-			case "highlighter":
-			case "shape": {
-				const presets = state[state.active];
-				return presets.colors[presets.color] ?? presets.colors[0] ?? null;
-			}
-			case "text":
-				return state.text.color;
-			default:
-				return null;
-		}
-	});
-	const [anchor, setAnchor] = useState<Anchor | null>(null);
-
-	if (
-		active !== "pen" &&
-		active !== "highlighter" &&
-		active !== "shape" &&
-		active !== "eraser" &&
-		active !== "text"
-	) {
-		return null;
-	}
-
-	return (
-		<>
-			<View className="mx-1 h-6 w-px shrink-0 bg-border" />
-			<Pressable
-				accessibilityRole="button"
-				accessibilityLabel="Tool options"
-				accessibilityState={{ expanded: Boolean(anchor) }}
-				onPress={(event) => measure(event, setAnchor)}
-				className={cn(
-					"mr-1 size-11 shrink-0 items-center justify-center rounded-xl active:bg-raised",
-					anchor && "bg-accent-soft",
-				)}
-			>
-				<View className="w-5 items-start gap-1">
-					<View className="h-0.5 w-3 rounded-full bg-foreground" />
-					<View className="h-0.5 w-5 rounded-full bg-foreground" />
-					<View className="h-0.5 w-4 rounded-full bg-foreground" />
-				</View>
-				{dotColor && (
-					<View
-						className="absolute top-2 right-2 size-2.5 rounded-full border border-muted/60"
-						style={{ backgroundColor: dotColor }}
-					/>
-				)}
-			</Pressable>
-			<Popover anchor={anchor} onClose={() => setAnchor(null)} width={330}>
-				{(active === "pen" || active === "highlighter" || active === "shape") && (
-					<CompactInkOptions key={active} tool={active} />
-				)}
-				{active === "eraser" && (
-					<View className="items-center py-3">
-						<EraserOptions />
-					</View>
-				)}
-				{active === "text" && (
-					<View className="p-2">
-						<TextOptions wrap />
-					</View>
-				)}
-			</Popover>
-		</>
-	);
-};
-
-export const ToolOptions = () => {
+/** Presets of the active tool, for a toolbar. */
+export const ToolOptions = (props: ToolOptionsProps) => {
 	const active = useToolStore((state) => state.active);
 	switch (active) {
 		case "pen":
 		case "highlighter":
 		case "shape":
-			return <InkPresetRow key={active} tool={active} />;
+			return <InkPresetRow key={active} tool={active} {...props} />;
 		case "eraser":
 			return <EraserOptions />;
 		case "text":
 			return <TextOptions />;
 		default:
 			return (
-				<AppText variant="caption" tone="muted" numberOfLines={1}>
+				<AppText variant="callout" tone="muted" numberOfLines={1} className="px-2">
 					{HINTS[active]}
 				</AppText>
 			);

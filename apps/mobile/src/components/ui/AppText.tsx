@@ -25,7 +25,7 @@ export type AppTextProps = TextProps & {
 	tone?: keyof typeof TONE_CLASSES;
 };
 
-/** Every piece of text goes through this so it gets Inter and the token colors. */
+/** Every piece of text goes through this so it gets the app font and the token colors. */
 export const AppText = ({
 	className,
 	variant = "body",

@@ -3,12 +3,21 @@
  * Keep `THEME_COLORS` in sync with src/global.css.
  */
 export const THEME_COLORS = {
-	light: { screen: "#f6f2ec", accent: "#d9573f" },
-	dark: { screen: "#1b1a1e", accent: "#ec7a62" },
+	light: { screen: "#f7f0e5", bar: "#fcf6ec", accent: "#85503e" },
+	dark: { screen: "#141414", bar: "#141414", accent: "#c98d76" },
 } as const;
 
 /** Starting pen presets, then the wider palette in the colour picker. */
-export const DEFAULT_PEN_COLORS = ["#23222f", "#d0433c", "#2f5fb3"];
+/** The first three show in the floating toolbar, the rest in the bar below it. */
+export const DEFAULT_PEN_COLORS = [
+	"#23222f",
+	"#d0433c",
+	"#2f5fb3",
+	"#2f8a63",
+	"#f2a33c",
+	"#d97a1e",
+	"#7a4fa3",
+];
 export const DEFAULT_HIGHLIGHTER_COLORS = ["#ffd84d", "#8fe388", "#ff9ec4"];
 export const LASER_COLOR = "#e5322d";
 

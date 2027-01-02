@@ -88,6 +88,9 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     var pages: [PageSpec] = []
     var tool = ToolSpec()
     var zoomWindow = false
+    var barTop: CGFloat = 0
+    var barBottom: CGFloat = 0
+    var centered = false
   }
   var nextProps = Props()
 
@@ -96,6 +99,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
       setDocument(nextProps.documentId)
       initialPage = nextProps.initialPage
       initialPosition = nextProps.initialPosition
+      setBars(top: nextProps.barTop, bottom: nextProps.barBottom, centered: nextProps.centered)
       setVertical(nextProps.vertical)
       setPages(nextProps.pages)
       setTool(nextProps.tool)
@@ -146,6 +150,17 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     }
     page = -1
     place()
+    cameraMoved()
+  }
+
+  private func setBars(top: CGFloat, bottom: CGFloat, centered: Bool) {
+    if top == layout.barTop && bottom == layout.barBottom && centered == layout.centered { return }
+    // A gesture is tied to where the page was, so keep what is drawn so far.
+    finishAction()
+    motion.stop()
+    layout.setBars(top: top, bottom: bottom, centered: centered)
+    if !placed || layout.pages.isEmpty { return }
+    layout.clamp(layout.current)
     cameraMoved()
   }
 
@@ -297,6 +312,20 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
   }
 
   private func emitHistory() { onHistoryChange(["canUndo": history.canUndo, "canRedo": history.canRedo]) }
+
+  /// What a page shows at a point of the view, as ARGB. Nil beside the pages.
+  func colorAt(_ point: CGPoint) -> Int? {
+    guard bounds.contains(point), layout.page(at: point) != nil else { return nil }
+    var dot: [UInt8] = [0, 0, 0, 0]
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let context = CGContext(
+        data: &dot, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    context.translateBy(x: -point.x, y: -point.y)
+    layer.render(in: context)
+    return 0xFF << 24 | Int(dot[0]) << 16 | Int(dot[1]) << 8 | Int(dot[2])
+  }
 
   func clearPage(inkOnly: Bool) {
     if layout.pages.isEmpty { return }
@@ -581,9 +610,9 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     // Keep the frame in the free area above the panel.
     let viewport = layout.viewport(page), panel = zoom.window.panel
     let top = viewport.toView(zoom.window.box.origin).y, bottom = top + zoom.window.box.height * viewport.scale
-    if bottom > panel.minY - 12 || top < 0 {
-      let y = layout.y + (top + bottom) / 2 - panel.minY / 2
-      animate(zoom: layout.zoom, x: layout.x, y: min(max(y, 0), layout.maxY(page)))
+    if bottom > panel.minY - 12 || top < layout.barTop {
+      let y = layout.y + (top + bottom) / 2 - (layout.barTop + panel.minY) / 2
+      animate(zoom: layout.zoom, x: layout.x, y: min(max(y, layout.minY), layout.maxY(page)))
     }
   }
 
@@ -663,12 +692,14 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
       target = min(max(target, 0), layout.pages.count - 1)
     }
     let maxY = layout.maxY(target)
-    if target != from || !(low...high).contains(layout.x) || !(0...maxY).contains(layout.y) {
+    let slow = hypot(v.x, v.y) < 200
+    let y = layout.restY(target, layout.y)
+    if target != from || !(low...high).contains(layout.x) || !(layout.minY...maxY).contains(layout.y) || (slow && y != layout.y) {
       let x = target < from ? layout.maxX(target) : target > from ? layout.minX(target) : min(max(layout.x, low), high)
-      return animate(zoom: zoom, x: x, y: min(max(layout.y, 0), maxY))
+      return animate(zoom: zoom, x: x, y: y)
     }
-    if hypot(v.x, v.y) < 200 { return cameraMoved() }
-    fling(v, x: low...high, y: 0...maxY)
+    if slow { return cameraMoved() }
+    fling(v, x: low...high, y: layout.minY...maxY)
   }
 
   private func cameraMoved() {
@@ -997,6 +1028,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     if !navigating {
       navigating = true
       anchorPage = layout.current
+      layout.startPan()
       velocity = VelocityTracker()
       if selection != nil { onSelectionChange(["active": false]) }
     }
@@ -1029,10 +1061,10 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     let high = layout.vertical || page == last ? layout.maxX(page) : .infinity
     let maxY = layout.maxY(page)
     layout.x -= (layout.x < low && dx > 0) || (layout.x > high && dx < 0) ? dx * 0.4 : dx
-    layout.y -= (layout.y < 0 && dy > 0) || (layout.y > maxY && dy < 0) ? dy * 0.4 : dy
+    layout.y -= (layout.y < layout.minY && dy > 0) || (layout.y > maxY && dy < 0) ? dy * 0.4 : dy
     // Sideways wobble while scrolling a page that already fits is just noise.
     if layout.vertical && layout.zoom <= 1.001 && down.count == 1 { layout.x = 0 }
-    if !layout.vertical && maxY == 0 { layout.y = 0 }
+    if !layout.vertical && maxY == layout.minY { layout.y = maxY }
     cameraMoved()
   }
 
@@ -1074,7 +1106,7 @@ final class InkEditorView: ExpoView, UIPencilInteractionDelegate {
     if pullBadge.isHidden { return }
     let end = layout.frame(layout.pages.count - 1)
     pullBadge.position = layout.vertical
-      ? CGPoint(x: bounds.midX, y: min(bounds.maxY - 34, end.maxY + 34))
+      ? CGPoint(x: bounds.midX, y: min(bounds.maxY - layout.barBottom - 34, end.maxY + 34))
       : CGPoint(x: min(bounds.maxX - 34, end.maxX + 34), y: bounds.midY)
     pullBadge.fillColor = accent
     pullBadge.opacity = Float(pull >= 1 ? 1 : 0.35 + 0.3 * pull)

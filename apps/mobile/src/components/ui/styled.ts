@@ -1,7 +1,9 @@
 import { Image as ExpoImage } from "expo-image";
-import type { LucideIcon } from "lucide-react-native";
 import { createElement } from "react";
+import { processColor } from "react-native";
 import { withUniwind } from "uniwind";
+
+import { IconView } from "@/modules/riha-ink";
 
 /**
  * Third-party components wrapped once so they accept `className`.
@@ -9,28 +11,21 @@ import { withUniwind } from "uniwind";
  */
 export const Image = withUniwind(ExpoImage);
 
-interface IconProps {
-	icon: LucideIcon;
+/** Anything from `icons.ts`, which has the shapes as text. */
+export type SolarIcon = `${"f" | "e" | "s"}${string}`;
+
+interface GlyphProps {
+	icon: SolarIcon;
 	size?: number;
 	color?: string;
-	/** Paints the inside too, for on/off marks such as bookmarks. */
-	filled?: boolean;
-	strokeWidth?: number;
 }
 
-const LucideGlyph = ({
-	icon,
-	size = 22,
-	strokeWidth = 1.9,
-	filled = false,
-	color,
-}: IconProps) =>
-	createElement(icon, {
-		size,
-		strokeWidth,
-		color,
-		fill: filled ? (color ?? "none") : "none",
+const Glyph = ({ icon, size = 20, color }: GlyphProps) =>
+	createElement(IconView, {
+		shapes: icon,
+		color: processColor(color) as number,
+		style: { width: size, height: size },
 	});
 
-/** Any Lucide icon, coloured with `colorClassName="accent-*"`. */
-export const Icon = withUniwind(LucideGlyph);
+/** Any icon from `icons.ts`, coloured with `colorClassName="accent-*"`. */
+export const Icon = withUniwind(Glyph);

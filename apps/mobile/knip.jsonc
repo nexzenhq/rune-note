@@ -2,6 +2,8 @@
 	"$schema": "https://unpkg.com/knip@6/schema.json",
 	// Loaded by @expo/fingerprint at build time.
 	"entry": ["fingerprint.config.js"],
+	// scripts/icons.ts imports the icons it lists by name, which Knip cannot follow.
+	"ignoreDependencies": ["@solar-icons/react-native"],
 	// Exported types are part of our contracts even before they have consumers (same as t3code).
 	"rules": { "types": "off", "nsTypes": "off" },
 	// ui/ components export small helpers that the same file builds on (Chip inside ChipGroup).

@@ -97,3 +97,5 @@ See `AGENTS.md` for the details.
 ## License
 
 GPL-3.0
+
+Icons are from the [Solar icon set](https://solar-icons.dev) by 480 Design, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The lasso and the app icon are our own.

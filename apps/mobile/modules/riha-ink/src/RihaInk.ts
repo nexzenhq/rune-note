@@ -1,6 +1,6 @@
 import { NativeModule, requireNativeModule, requireNativeView } from "expo";
 import type { ComponentType, Ref } from "react";
-import type { ViewProps } from "react-native";
+import { Platform, View, type ViewProps } from "react-native";
 
 /** Mirrors `PageSpec` in PageRenderer.kt. */
 export interface PageSpec {
@@ -128,6 +128,8 @@ export interface RihaInkRef {
 	selectionAction: (name: SelectionAction, color: number | null) => Promise<void>;
 	/** View position in dp, or null for the middle of the screen. */
 	paste: (x: number | null, y: number | null) => Promise<void>;
+	/** Colour on a page at a view position in dp, as ARGB, or null beside the pages. */
+	colorAt: (x: number, y: number) => Promise<number | null>;
 	insertPicture: (file: string, width: number, height: number) => Promise<void>;
 	insertElement: (id: string) => Promise<void>;
 	insertText: (text: string) => Promise<void>;
@@ -150,6 +152,11 @@ export interface RihaInkViewProps extends ViewProps {
 	tool: ToolSpec;
 	fingerDraws: boolean;
 	zoomWindow: boolean;
+	/** Height of toolbars that float over the top and bottom. Notes start under the top one and can be pulled clear of it. */
+	barTop: number;
+	barBottom: number;
+	/** When scrolling vertically, rests pages that fit in the middle of the view, for phones. */
+	centered: boolean;
 	highlights: Highlight[];
 	accent: number;
 	onHistoryChange?: Native<{ canUndo: boolean; canRedo: boolean }>;
@@ -218,8 +225,11 @@ type RihaInkEvents = {
 };
 
 declare class RihaInkModule extends NativeModule<RihaInkEvents> {
-	/** iPad only: the room to leave for the window buttons at the top left, or 0. */
-	windowControlsWidth: () => number;
+	/**
+	 * iPad only: the room to leave for the window buttons at the top left, and how far their middle
+	 * is from the top of the window. Both 0 when there are none.
+	 */
+	windowControls: () => [width: number, middle: number];
 	/** Saves any pending ink edits to disk immediately. */
 	flushPages: () => Promise<void>;
 	copyPages: (pairs: [from: string, to: string][]) => Promise<void>;
@@ -269,3 +279,46 @@ export const RihaInk = requireNativeModule<RihaInkModule>("RihaInk");
 /** The note canvas. Ink stays native; JS only sends settings and hears about results. */
 export const RihaInkView: ComponentType<RihaInkViewProps> =
 	requireNativeView<RihaInkViewProps>("RihaInk");
+
+interface IconViewProps extends ViewProps {
+	/** In the format of `scripts/icons.ts`. */
+	shapes: string;
+	/** ARGB. */
+	color: number;
+}
+
+/** One icon. Use `Icon` from `ui/styled.ts`, which takes a `className` colour. */
+export const IconView: ComponentType<IconViewProps> = requireNativeView<IconViewProps>(
+	"RihaInk",
+	"Icon",
+);
+
+/** The app behind a menu, out of focus. On Android only for inside a `Modal`, as it does not follow changes there. */
+interface BackdropBlurProps extends ViewProps {
+	/** iPad only: how much of the bottom goes from blurred to sharp. */
+	fade?: number;
+	/** iPad only: fades at the top instead of the bottom. */
+	upwards?: boolean;
+	/** iPad only: how far out of focus, in points. 7.7 when left out. */
+	strength?: number;
+}
+
+export const BackdropBlur: ComponentType<BackdropBlurProps> =
+	requireNativeView<BackdropBlurProps>("RihaInk", "BackdropBlur");
+
+interface EdgeBlurProps extends ViewProps {
+	/** In dp, or 0 for none. */
+	topHeight: number;
+	/** How much of that, on the side of the middle, goes from blurred to sharp. */
+	topFade: number;
+	bottomHeight: number;
+	bottomFade: number;
+	/** How far out of focus. */
+	strength: number;
+}
+
+/** Blurs the top and bottom of its children on Android. On an iPad it is a plain view, as `BackdropBlur` can do it from above. */
+export const EdgeBlur: ComponentType<EdgeBlurProps> =
+	Platform.OS === "android"
+		? requireNativeView<EdgeBlurProps>("RihaInk", "EdgeBlur")
+		: View;

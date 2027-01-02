@@ -37,6 +37,15 @@ final class ShapeTests: XCTestCase {
 
   private func kind(_ p: [Point]) -> Shape.Kind? { ShapeRecognizer.recognize(p)?.kind }
 
+  func testReadsIcons() {
+    let shapes = IconShape.all("e2M2 3L10 3V9H2Z|sM1 1C2 2 3 3 4.5 -6")
+    XCTAssertEqual(shapes.count, 2)
+    XCTAssertEqual(shapes[0].path.boundingBoxOfPath, CGRect(x: 2, y: 3, width: 8, height: 6))
+    XCTAssertTrue(shapes[0].evenOdd && shapes[0].half && !shapes[0].stroke)
+    XCTAssertEqual(shapes[1].path.currentPoint, CGPoint(x: 4.5, y: -6))
+    XCTAssertTrue(shapes[1].stroke && !shapes[1].half)
+  }
+
   func testRecognizesHandDrawnShapes() {
     XCTAssertEqual(kind(sketch(0, 0, 200, 90)), .line)
     XCTAssertEqual(kind(sketch(0, 0, 180, 4, 178, 100, 2, 98, 1, 3)), .rectangle)

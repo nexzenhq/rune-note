@@ -2,54 +2,55 @@
 @import "uniwind";
 
 /*
- * Design tokens: warm paper, ink navy and coral. Light and dark follow the device.
+ * Design tokens: cream, brown and near black. Light and dark follow the device.
  * JS-side copies (canvas, navigation theme) live in src/lib/design-tokens.ts.
  */
 @layer theme {
 	:root {
 		@variant light {
-			--color-screen: #f6f2ec;
-			--color-card: #ffffff;
-			--color-raised: #ede6dc;
-			--color-bar: #fffdfa;
-			--color-canvas: #e6dfd5;
-			--color-nav: #2b2a3d;
-			--color-nav-soft: #ffffff2b;
-			--color-nav-foreground: #fffdfa;
-			--color-border: #2b2a3d1a;
-			--color-foreground: #2b2a3d;
-			--color-muted: #77738a;
-			--color-accent: #d9573f;
-			--color-accent-soft: #d9573f22;
-			--color-accent-foreground: #ffffff;
+			--color-screen: #f7f0e5;
+			--color-card: #fffaf2;
+			/* Over a blurred page. */
+			--color-menu: #fffaf2d9;
+			--color-raised: #eee2cf;
+			--color-bar: #fcf6ec;
+			--color-canvas: #e8dcc8;
+			--color-nav: #422209;
+			--color-nav-foreground: #ecdbc4;
+			--color-border: #4222091f;
+			--color-foreground: #422209;
+			--color-muted: #422209a6;
+			--color-accent: #85503e;
+			--color-accent-soft: #85503e33;
+			--color-accent-foreground: #fffaf2;
 			--color-danger: #c22f3d;
-			--color-scrim: #1b1a1e59;
+			--color-scrim: #1a0d0359;
 		}
 		@variant dark {
-			--color-screen: #1b1a1e;
-			--color-card: #27262c;
-			--color-raised: #36343d;
-			--color-bar: #232227;
-			--color-canvas: #131216;
-			--color-nav: #34323f;
-			--color-nav-soft: #ffffff24;
-			--color-nav-foreground: #f3efe8;
-			--color-border: #ffffff1c;
-			--color-foreground: #f3efe8;
-			--color-muted: #a19dab;
-			--color-accent: #ec7a62;
-			--color-accent-soft: #ec7a6233;
-			--color-accent-foreground: #1b1a1e;
-			--color-danger: #ff7b86;
-			--color-scrim: #00000080;
+			--color-screen: #141414;
+			--color-card: #1c1c1c;
+			--color-menu: #141414d9;
+			--color-raised: #292929;
+			--color-bar: #141414;
+			--color-canvas: #141414;
+			--color-nav: #422209;
+			--color-nav-foreground: #ecdbc4;
+			--color-border: #2b2b2b;
+			--color-foreground: #ecdbc4;
+			--color-muted: #ecdbc4a6;
+			--color-accent: #c98d76;
+			--color-accent-soft: #85503e80;
+			--color-accent-foreground: #141414;
+			--color-danger: #eb5153;
+			--color-scrim: #00000099;
 		}
 	}
 }
 
 @theme {
-	/* Inter, loaded with useFonts in app/_layout.tsx. One family per weight (RN has no fallbacks). */
-	--font-sans: "Inter_400Regular";
-	--font-sans-medium: "Inter_500Medium";
-	--font-sans-semibold: "Inter_600SemiBold";
-	--font-sans-bold: "Inter_700Bold";
+	/* Atkinson Hyperlegible Next, loaded with useFonts in app/_layout.tsx. One family per weight (RN has no fallbacks). */
+	--font-sans: "AtkinsonHyperlegibleNext_400Regular";
+	--font-sans-medium: "AtkinsonHyperlegibleNext_500Medium";
+	--font-sans-semibold: "AtkinsonHyperlegibleNext_600SemiBold";
+	--font-sans-bold: "AtkinsonHyperlegibleNext_700Bold";
 }

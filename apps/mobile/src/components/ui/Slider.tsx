@@ -63,7 +63,7 @@ export const Slider = ({
 				</View>
 				<View
 					pointerEvents="none"
-					className="absolute size-5 -translate-x-2.5 rounded-full border border-border bg-card shadow-md"
+					className="absolute size-5 -translate-x-2.5 rounded-full border-2 border-card bg-accent shadow-md"
 					style={{ left: `${ratio * 100}%` }}
 				/>
 			</View>

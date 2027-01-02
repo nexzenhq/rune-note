@@ -1,15 +1,15 @@
 import {
-	ArrowLeft,
-	ArrowRight,
-	Bookmark,
-	ChevronDown,
-	CircleCheck,
-	Copy,
-	FileDown,
-	List as ListIcon,
-	Trash2,
-	X,
-} from "lucide-react-native";
+	AltArrowDownIcon,
+	ArrowLeftIcon,
+	ArrowRightIcon,
+	BookmarkIcon,
+	CheckCircleIcon,
+	CloseIcon,
+	CopyIcon,
+	FileSendIcon,
+	ListUnorderedIcon,
+	TrashIcon,
+} from "@/components/ui/icons";
 import { useState } from "react";
 import { FlatList, Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageThumb } from "@/components/PageThumb";
 import { AppText } from "@/components/ui/AppText";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { HeaderScreen } from "@/components/ui/HeaderScreen";
 import { IconButton } from "@/components/ui/IconButton";
 import { MenuDivider, MenuItem } from "@/components/ui/MenuItem";
 import { type Anchor, measure, Popover } from "@/components/ui/Popover";
@@ -86,13 +87,13 @@ const PageTile = ({
 				<PageThumb page={page} width={width - 24} />
 				{page.bookmarked && (
 					<View className="absolute top-0 right-2">
-						<Icon icon={Bookmark} size={22} colorClassName="accent-accent" filled />
+						<Icon icon={BookmarkIcon} size={22} colorClassName="accent-accent" />
 					</View>
 				)}
 				{selected && (
 					<View className="absolute right-2 bottom-2 rounded-full bg-accent">
 						<Icon
-							icon={CircleCheck}
+							icon={CheckCircleIcon}
 							size={26}
 							colorClassName="accent-accent-foreground"
 						/>
@@ -109,7 +110,9 @@ const PageTile = ({
 				<AppText variant="caption" tone={current ? "accent" : "muted"}>
 					{index + 1}
 				</AppText>
-				{onMenu && <Icon icon={ChevronDown} size={14} colorClassName="accent-accent" />}
+				{onMenu && (
+					<Icon icon={AltArrowDownIcon} size={14} colorClassName="accent-accent" />
+				)}
 			</Pressable>
 		</View>
 	);
@@ -162,130 +165,140 @@ export const PagesOverview = ({
 			: "Add a page to the outline from its menu.";
 
 	return (
-		<View className="absolute inset-0 bg-screen" style={{ paddingTop: insets.top }}>
-			<View className="flex-row items-center gap-1 border-b border-border px-2 pb-1">
-				<WindowControlsSpace />
-				<IconButton
-					icon={X}
-					label={selection ? "Stop selecting" : "Close"}
-					onPress={() => (selection ? setSelection(null) : onClose())}
-				/>
-				{selection ? (
-					<>
-						<AppText variant="headline" className="flex-1 px-2">
-							{selection.length} selected
-						</AppText>
+		<View className="absolute inset-0 bg-screen">
+			<HeaderScreen
+				header={
+					<View className="flex-row items-center gap-1 px-2 pb-1">
+						<WindowControlsSpace />
 						<IconButton
-							icon={FileDown}
-							label="Export"
-							disabled={selection.length === 0}
-							onPress={() => exportPages(selection)}
+							icon={CloseIcon}
+							label={selection ? "Stop selecting" : "Close"}
+							onPress={() => (selection ? setSelection(null) : onClose())}
 						/>
-						<IconButton
-							icon={Copy}
-							label="Duplicate"
-							disabled={selection.length === 0}
-							onPress={() => {
-								void attempt(() => duplicatePages(document.id, selection));
-								setSelection(null);
-							}}
-						/>
-						<IconButton
-							icon={Bookmark}
-							label="Bookmark"
-							disabled={selection.length === 0}
-							onPress={() => {
-								updatePages(document.id, selection, { bookmarked: true });
-								setSelection(null);
-							}}
-						/>
-						<IconButton
-							icon={Trash2}
-							label="Delete"
-							disabled={selection.length === 0}
-							onPress={() => setDoomed(selection)}
-						/>
-					</>
-				) : (
-					<>
-						<View className="flex-1 items-center">
-							<Segmented
-								className="w-full max-w-sm"
-								options={TABS}
-								value={tab}
-								onChange={setTab}
-							/>
-						</View>
-						<IconButton
-							icon={CircleCheck}
-							label="Select pages"
-							onPress={() => setSelection([])}
-						/>
-					</>
-				)}
-			</View>
-			{tab === "outline" ? (
-				<FlatList
-					data={outline}
-					keyExtractor={({ page }) => page.id}
-					contentContainerClassName="w-full max-w-2xl self-center py-2"
-					ListEmptyComponent={
-						<AppText tone="muted" className="py-20 text-center">
-							{emptyText}
-						</AppText>
-					}
-					renderItem={({ item: { page, index } }) => (
-						<MenuItem
-							icon={ListIcon}
-							label={page.outline ?? ""}
-							detail={`Page ${index + 1}`}
-							checked={index === current}
-							onPress={() => onOpen(index)}
-						/>
-					)}
-				/>
-			) : (
-				<FlatList
-					key={columns}
-					data={shown}
-					numColumns={columns}
-					keyExtractor={({ page }) => page.id}
-					initialScrollIndex={
-						tab === "all" && current >= columns * 2
-							? Math.floor(current / columns)
-							: undefined
-					}
-					onScrollToIndexFailed={() => undefined}
-					contentContainerStyle={{
-						padding,
-						paddingLeft: padding + insets.left,
-						paddingBottom: insets.bottom + 24,
-					}}
-					ListEmptyComponent={
-						<AppText tone="muted" className="py-20 text-center">
-							{emptyText}
-						</AppText>
-					}
-					renderItem={({ item: { page, index } }) => (
-						<PageTile
-							page={page}
-							index={index}
-							width={cell}
-							current={!selection && index === current}
-							selected={selection?.includes(page.id)}
-							onPress={() => (selection ? toggle(page.id) : onOpen(index))}
-							onLongPress={() => toggle(page.id)}
-							onMenu={
-								selection ? undefined : (anchor) => setMenu({ page, index, anchor })
+						{selection ? (
+							<>
+								<AppText variant="headline" className="flex-1 px-2">
+									{selection.length} selected
+								</AppText>
+								<IconButton
+									icon={FileSendIcon}
+									label="Export"
+									disabled={selection.length === 0}
+									onPress={() => exportPages(selection)}
+								/>
+								<IconButton
+									icon={CopyIcon}
+									label="Duplicate"
+									disabled={selection.length === 0}
+									onPress={() => {
+										void attempt(() => duplicatePages(document.id, selection));
+										setSelection(null);
+									}}
+								/>
+								<IconButton
+									icon={BookmarkIcon}
+									label="Bookmark"
+									disabled={selection.length === 0}
+									onPress={() => {
+										updatePages(document.id, selection, { bookmarked: true });
+										setSelection(null);
+									}}
+								/>
+								<IconButton
+									icon={TrashIcon}
+									label="Delete"
+									disabled={selection.length === 0}
+									onPress={() => setDoomed(selection)}
+								/>
+							</>
+						) : (
+							<>
+								<View className="flex-1 items-center">
+									<Segmented
+										className="w-full max-w-sm"
+										options={TABS}
+										value={tab}
+										onChange={setTab}
+									/>
+								</View>
+								<IconButton
+									icon={CheckCircleIcon}
+									label="Select pages"
+									onPress={() => setSelection([])}
+								/>
+							</>
+						)}
+					</View>
+				}
+			>
+				{(top) =>
+					tab === "outline" ? (
+						<FlatList
+							data={outline}
+							keyExtractor={({ page }) => page.id}
+							contentContainerClassName="w-full max-w-2xl self-center"
+							contentContainerStyle={{ paddingTop: top + 8, paddingBottom: 8 }}
+							ListEmptyComponent={
+								<AppText tone="muted" className="py-20 text-center">
+									{emptyText}
+								</AppText>
 							}
+							renderItem={({ item: { page, index } }) => (
+								<MenuItem
+									icon={ListUnorderedIcon}
+									label={page.outline ?? ""}
+									detail={`Page ${index + 1}`}
+									checked={index === current}
+									onPress={() => onOpen(index)}
+								/>
+							)}
 						/>
-					)}
-				/>
-			)}
+					) : (
+						<FlatList
+							key={columns}
+							data={shown}
+							numColumns={columns}
+							keyExtractor={({ page }) => page.id}
+							initialScrollIndex={
+								tab === "all" && current >= columns * 2
+									? // One row early, as the first one is under the header.
+										Math.floor(current / columns) - 1
+									: undefined
+							}
+							onScrollToIndexFailed={() => undefined}
+							contentContainerStyle={{
+								padding,
+								paddingTop: top + padding,
+								paddingLeft: padding + insets.left,
+								paddingBottom: insets.bottom + 24,
+							}}
+							ListEmptyComponent={
+								<AppText tone="muted" className="py-20 text-center">
+									{emptyText}
+								</AppText>
+							}
+							renderItem={({ item: { page, index } }) => (
+								<PageTile
+									page={page}
+									index={index}
+									width={cell}
+									current={!selection && index === current}
+									selected={selection?.includes(page.id)}
+									onPress={() => (selection ? toggle(page.id) : onOpen(index))}
+									onLongPress={() => toggle(page.id)}
+									onMenu={
+										selection ? undefined : (anchor) => setMenu({ page, index, anchor })
+									}
+								/>
+							)}
+						/>
+					)
+				}
+			</HeaderScreen>
 			{menu && (
 				<Popover anchor={menu.anchor} onClose={() => setMenu(null)} width={250}>
 					<MenuItem
-						icon={Bookmark}
+						icon={BookmarkIcon}
 						label={menu.page.bookmarked ? "Remove bookmark" : "Bookmark"}
 						onPress={() => {
 							updatePages(document.id, [menu.page.id], {
@@ -295,7 +308,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ListIcon}
+						icon={ListUnorderedIcon}
 						label={menu.page.outline ? "Remove from outline" : "Add to outline"}
 						onPress={() => {
 							if (menu.page.outline)
@@ -305,7 +318,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={Copy}
+						icon={CopyIcon}
 						label="Duplicate"
 						onPress={() => {
 							void attempt(() => duplicatePages(document.id, [menu.page.id]));
@@ -313,7 +326,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ArrowLeft}
+						icon={ArrowLeftIcon}
 						label="Move earlier"
 						disabled={menu.index === 0}
 						onPress={() => {
@@ -322,7 +335,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={ArrowRight}
+						icon={ArrowRightIcon}
 						label="Move later"
 						disabled={menu.index === document.pages.length - 1}
 						onPress={() => {
@@ -331,7 +344,7 @@ export const PagesOverview = ({
 						}}
 					/>
 					<MenuItem
-						icon={FileDown}
+						icon={FileSendIcon}
 						label="Export as PDF"
 						onPress={() => {
 							exportPages([menu.page.id]);
@@ -340,7 +353,7 @@ export const PagesOverview = ({
 					/>
 					<MenuDivider />
 					<MenuItem
-						icon={Trash2}
+						icon={TrashIcon}
 						danger
 						label="Delete"
 						onPress={() => {

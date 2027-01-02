@@ -50,7 +50,8 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 ## Where code lives
 
 - `src/app/`: Expo Router screens only.
-- `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app.
+- `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app. Every icon comes through `ui/icons.ts` (Solar, bold duotone), which `bun run icons` writes from the list in `scripts/icons.ts`.
+- `src/lib/editor-layout.ts`: decides where the editor's bars go for a screen size and the layout picked in the eye menu (docked, floating, focus). It also works out `barTop` and `barBottom`, which tell the canvas how much the floating bars cover.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).
 - `modules/riha-ink/`: `InkEditorView` is the canvas, `Actions` one class per gesture, `StrokeBuilder` the stabilizer and pressure, `Pencil` the graphite look, `ShapeRecognizer` and `ShapeTemplates` draw-and-hold shapes (one outline per template), `Layers` the cached bitmaps, `Recognizer` handwriting (one language model in memory at a time) and picture text, `Backup` the zip and the snapshot format, `DriveBackup` the daily upload of what changed, `Updates` installs new versions.
@@ -62,4 +63,4 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 - `bun`, `bun check`, `oxlint`, `oxfmt`. No `any`.
 - Uniwind `className` with theme tokens. No raw colours, no `StyleSheet`.
 - Avoid `useEffect` unless syncing with something outside React, and say why.
-- Covers, icon and artwork are our own. Keep it that way.
+- Covers, app icon and artwork are our own. Keep it that way. Interface icons are Solar, credited in `README.md`.

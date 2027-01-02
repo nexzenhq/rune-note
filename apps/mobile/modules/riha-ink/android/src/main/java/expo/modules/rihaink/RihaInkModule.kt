@@ -137,6 +137,9 @@ class RihaInkModule : Module() {
       Prop("vertical") { view: InkEditorView, vertical: Boolean -> view.next.vertical = vertical }
       Prop("pages") { view: InkEditorView, pages: List<PageSpec> -> view.next.pages = pages }
       Prop("tool") { view: InkEditorView, tool: ToolSpec -> view.next.tool = tool }
+      Prop("barTop") { view: InkEditorView, height: Float -> view.next.barTop = height }
+      Prop("barBottom") { view: InkEditorView, height: Float -> view.next.barBottom = height }
+      Prop("centered") { view: InkEditorView, centered: Boolean -> view.next.centered = centered }
       Prop("zoomWindow") { view: InkEditorView, open: Boolean -> view.next.zoomWindow = open }
       OnViewDidUpdateProps { view: InkEditorView -> view.applyProps() }
       Prop("fingerDraws") { view: InkEditorView, on: Boolean -> view.fingerDraws = on }
@@ -150,6 +153,10 @@ class RihaInkModule : Module() {
       AsyncFunction("clearPage") { view: InkEditorView, inkOnly: Boolean -> view.clearPage(inkOnly) }
       AsyncFunction("zoomWindowStep") { view: InkEditorView, direction: String -> view.zoomWindowStep(direction) }
       AsyncFunction("selectionAction") { view: InkEditorView, name: String, color: Int? -> view.selectionAction(name, color) }
+      AsyncFunction("colorAt") { view: InkEditorView, x: Float, y: Float, promise: Promise ->
+        val dp = view.resources.displayMetrics.density
+        view.colorAt(x * dp, y * dp) { promise.resolve(it) }
+      }
       AsyncFunction("paste") { view: InkEditorView, x: Float?, y: Float? ->
         // Copies get new identities, so pasting twice gives two separate things.
         view.insert(InkClipboard.items.map { it.transformed(Matrix()) }, x, y, false)
@@ -174,6 +181,23 @@ class RihaInkModule : Module() {
             .fold({ promise.resolve(it) }, { promise.reject(RihaError("Could not read the handwriting")) })
         }
       }
+    }
+
+    // After the canvas, as JS gets the first view when it does not ask for one by name.
+    View(BackdropBlurView::class) { Name("BackdropBlur") }
+    View(IconView::class) {
+      Name("Icon")
+      Prop("shapes") { view: IconView, shapes: String -> view.shapes = shapes }
+      Prop("color") { view: IconView, color: Int -> view.color = color }
+    }
+    View(EdgeBlurView::class) {
+      Name("EdgeBlur")
+      Prop("topHeight") { view: EdgeBlurView, height: Float -> view.next = view.next.run { copy(top = top.copy(height = height)) } }
+      Prop("topFade") { view: EdgeBlurView, fade: Float -> view.next = view.next.run { copy(top = top.copy(fade = fade)) } }
+      Prop("bottomHeight") { view: EdgeBlurView, height: Float -> view.next = view.next.run { copy(bottom = bottom.copy(height = height)) } }
+      Prop("bottomFade") { view: EdgeBlurView, fade: Float -> view.next = view.next.run { copy(bottom = bottom.copy(fade = fade)) } }
+      Prop("strength") { view: EdgeBlurView, strength: Float -> view.next = view.next.copy(strength = strength) }
+      OnViewDidUpdateProps { view: EdgeBlurView -> view.applyProps() }
     }
   }
 

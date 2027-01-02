@@ -33,7 +33,9 @@ export const SwitchRow = ({ label, detail, value, onChange }: SwitchRowProps) =>
 				value ? "items-end bg-accent" : "items-start bg-raised",
 			)}
 		>
-			<View className="size-6 rounded-full bg-card shadow-sm" />
+			<View
+				className={cn("size-6 rounded-full shadow-sm", value ? "bg-card" : "bg-muted")}
+			/>
 		</View>
 	</Pressable>
 );
