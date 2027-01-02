@@ -6,6 +6,7 @@ const DocumentsScreen = () => {
 	const items = useLibraryStore((state) => state.items);
 	return (
 		<LibraryScreen
+			tab="/"
 			title="Documents"
 			items={childrenOf(items, null)}
 			folder={{ id: null }}

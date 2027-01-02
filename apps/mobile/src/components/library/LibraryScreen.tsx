@@ -32,11 +32,13 @@ import type { LibraryItem } from "@/types/library";
 
 import { ItemCard } from "./ItemCard";
 import { ItemMenu } from "./ItemMenu";
-import { LibraryTabs } from "./LibraryTabs";
+import { type LibraryTab, LibraryTabs } from "./LibraryTabs";
 import { MoveDialog } from "./MoveDialog";
 import { NewMenu } from "./NewMenu";
 
 interface LibraryScreenProps {
+	/** Selected at the bottom. */
+	tab: LibraryTab;
 	title: string;
 	items: LibraryItem[];
 	/** Where new things go. Leave out on screens that only show existing items. */
@@ -98,6 +100,7 @@ const NewCard = ({
 
 /** Shared by Documents, folders and Favourites. */
 export const LibraryScreen = ({
+	tab,
 	title,
 	items,
 	folder,
@@ -139,7 +142,7 @@ export const LibraryScreen = ({
 	return (
 		<View className="flex-1 bg-screen">
 			<HeaderScreen
-				footer={<LibraryTabs />}
+				footer={<LibraryTabs current={tab} onTop={showBack} />}
 				header={
 					<>
 						<View

@@ -7,6 +7,7 @@ const FavoritesScreen = () => {
 	const items = useLibraryStore((state) => state.items);
 	return (
 		<LibraryScreen
+			tab="/favorites"
 			title="Favourites"
 			items={Object.values(items).filter((item) => item.starred && isLive(items, item))}
 			empty={

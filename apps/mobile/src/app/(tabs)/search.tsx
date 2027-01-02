@@ -72,7 +72,7 @@ const SearchScreen = () => {
 	return (
 		<View className="flex-1 bg-screen">
 			<HeaderScreen
-				footer={<LibraryTabs />}
+				footer={<LibraryTabs current="/search" />}
 				header={
 					<View
 						className={cn(

@@ -1,6 +1,6 @@
 import { DocumentsIcon, MagnifierIcon, StarIcon } from "@/components/ui/icons";
-import { usePathname, useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useFocusEffect, useNavigation, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
 	makeMutable,
@@ -12,7 +12,9 @@ import { AppText } from "@/components/ui/AppText";
 import { Icon, type SolarIcon } from "@/components/ui/styled";
 import { MOVE } from "@/lib/motion";
 
-const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIcon }[] = [
+export type LibraryTab = "/" | "/search" | "/favorites";
+
+const TABS: { href: LibraryTab; label: string; icon: SolarIcon }[] = [
 	{ href: "/", label: "Documents", icon: DocumentsIcon },
 	{ href: "/search", label: "Search", icon: MagnifierIcon },
 	{ href: "/favorites", label: "Favourites", icon: StarIcon },
@@ -25,28 +27,31 @@ const TABS: { href: "/" | "/search" | "/favorites"; label: string; icon: SolarIc
 const position = makeMutable(0);
 let target = 0;
 
-/** Called when a tab is touched, and by every screen once it changed. Only the first call starts the slide. */
+/** Called when a tab is touched, and by every screen that comes into view. Only the first call starts the slide. */
 const slideTo = (index: number) => {
 	if (index === target) return;
 	target = index;
 	position.set(withTiming(index, MOVE));
 };
 
+interface LibraryTabsProps {
+	/** The tab of the screen these are on. Not read from the address, which would redraw every copy on each move. */
+	current: LibraryTab;
+	/** Whether the screen lies on top of that tab, like a folder, so touching the tab closes it. */
+	onTop?: boolean;
+}
+
 /** Floating pill, see-through like the menus. It has no blur of its own: `HeaderScreen` already blurs what is behind it. */
-export const LibraryTabs = () => {
-	const pathname = usePathname();
+export const LibraryTabs = ({ current, onTop }: LibraryTabsProps) => {
 	const router = useRouter();
-	const current = TABS.findIndex(({ href }) =>
-		href === "/" ? pathname === "/" || pathname.startsWith("/folder") : pathname === href,
-	);
+	const navigation = useNavigation();
 	const fill = useAnimatedStyle(() => ({
 		transform: [{ translateX: `${position.get() * 100}%` }],
 	}));
-	// oxlint-disable-next-line riha/no-unreasoned-state-sync -- the fill moves outside React, and going back also changes the tab
-	useEffect(() => {
-		// Nothing is selected while a note is open.
-		if (current >= 0) slideTo(current);
-	}, [current]);
+	// Going back also changes the tab.
+	useFocusEffect(
+		useCallback(() => slideTo(TABS.findIndex(({ href }) => href === current)), [current]),
+	);
 	return (
 		<View
 			accessibilityRole="tablist"
@@ -57,9 +62,10 @@ export const LibraryTabs = () => {
 					<View className="flex-1 rounded-full bg-accent-soft" />
 				</Animated.View>
 				{TABS.map(({ href, label, icon }, index) => {
-					const selected = index === current;
+					const selected = href === current;
 					const open = () => {
-						if (pathname === href) return;
+						// The press that follows the touch finds this screen closed or covered already.
+						if ((selected && !onTop) || !navigation.isFocused()) return;
 						slideTo(index);
 						// Closes an open folder, where `navigate` would put more tabs on top of it.
 						router.dismissTo(href);
