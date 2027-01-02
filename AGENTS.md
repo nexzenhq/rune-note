@@ -50,7 +50,7 @@ Read the `expo` major version in `package.json` and use the matching docs at `ht
 ## Where code lives
 
 - `src/app/`: Expo Router screens only.
-- `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app. Every icon comes through `ui/icons.ts` (Solar, bold duotone).
+- `src/components/ui/`: base kit. `library/` and `editor/` hold the two halves of the app. Every icon comes through `ui/icons.ts` (Solar, bold duotone), which `bun run icons` writes from the list in `scripts/icons.ts`.
 - `src/lib/editor-layout.ts`: decides where the editor's bars go for a screen size and the layout picked in the eye menu (docked, floating, focus). It also works out `barTop` and `barBottom`, which tell the canvas how much the floating bars cover.
 - `src/stores/`: Zustand. `library-store` owns notebooks and folders, `tool-store` the pens, `settings-store` the rest.
 - `src/services/`: `db` (SQLite), `indexer` (reads pages in the background for search), `files` (import, export, backup), `drive` (automatic Google Drive backup), `updates` (new versions from GitHub).

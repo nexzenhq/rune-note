@@ -10,6 +10,7 @@ import {
 	FaceScanSquareIcon,
 	GalleryIcon,
 	HighlighterIcon,
+	LassoIcon,
 	MicroscopeIcon,
 	PenLineIcon,
 	RedoIcon,
@@ -18,7 +19,6 @@ import {
 	TextFormatIcon,
 	UndoIcon,
 } from "@/components/ui/icons";
-import { LassoIcon } from "@/components/ui/LassoIcon";
 import { MenuDivider, MenuItem, MenuList } from "@/components/ui/MenuItem";
 import { type Anchor, Popover, useMeasure } from "@/components/ui/Popover";
 import type { SolarIcon } from "@/components/ui/styled";

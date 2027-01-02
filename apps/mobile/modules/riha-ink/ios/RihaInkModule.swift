@@ -187,6 +187,11 @@ public final class RihaInkModule: Module {
     }
 
     // After the canvas, as JS gets the first view when it does not ask for one by name.
+    View(IconView.self) {
+      ViewName("Icon")
+      Prop("shapes") { (view: IconView, shapes: String) in view.shapes = shapes }
+      Prop("color") { (view: IconView, color: Int) in view.color = UIColor(cgColor: .argb(Int32(truncatingIfNeeded: color))) }
+    }
     View(BackdropBlurView.self) {
       ViewName("BackdropBlur")
       Prop("fade") { (view: BackdropBlurView, fade: Double) in view.fade = fade }

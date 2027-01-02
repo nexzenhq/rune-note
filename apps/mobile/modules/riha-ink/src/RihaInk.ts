@@ -280,6 +280,19 @@ export const RihaInk = requireNativeModule<RihaInkModule>("RihaInk");
 export const RihaInkView: ComponentType<RihaInkViewProps> =
 	requireNativeView<RihaInkViewProps>("RihaInk");
 
+interface IconViewProps extends ViewProps {
+	/** In the format of `scripts/icons.ts`. */
+	shapes: string;
+	/** ARGB. */
+	color: number;
+}
+
+/** One icon. Use `Icon` from `ui/styled.ts`, which takes a `className` colour. */
+export const IconView: ComponentType<IconViewProps> = requireNativeView<IconViewProps>(
+	"RihaInk",
+	"Icon",
+);
+
 /** The app behind a menu, out of focus. On Android only for inside a `Modal`, as it does not follow changes there. */
 interface BackdropBlurProps extends ViewProps {
 	/** iPad only: how much of the bottom goes from blurred to sharp. */

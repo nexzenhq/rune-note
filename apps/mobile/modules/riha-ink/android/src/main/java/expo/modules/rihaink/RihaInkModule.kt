@@ -185,6 +185,11 @@ class RihaInkModule : Module() {
 
     // After the canvas, as JS gets the first view when it does not ask for one by name.
     View(BackdropBlurView::class) { Name("BackdropBlur") }
+    View(IconView::class) {
+      Name("Icon")
+      Prop("shapes") { view: IconView, shapes: String -> view.shapes = shapes }
+      Prop("color") { view: IconView, color: Int -> view.color = color }
+    }
     View(EdgeBlurView::class) {
       Name("EdgeBlur")
       Prop("topHeight") { view: EdgeBlurView, height: Float -> view.next = view.next.run { copy(top = top.copy(height = height)) } }
