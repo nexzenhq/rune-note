@@ -58,7 +58,14 @@ const RootLayout = () => {
 			}}
 		>
 			<StatusBar style="auto" />
-			<Stack screenOptions={{ headerShown: false, animation: "fade_from_bottom" }}>
+			<Stack
+				screenOptions={{
+					headerShown: false,
+					animation: "fade_from_bottom",
+					// The iPad takes 500 by itself. Android always takes 350.
+					animationDuration: 350,
+				}}
+			>
 				{/* iPadOS would take strokes that start near the edge for a swipe back. */}
 				<Stack.Screen name="note/[id]" options={{ gestureEnabled: false }} />
 				<Stack.Screen name="folder/[id]" options={{ animation: "slide_from_right" }} />
